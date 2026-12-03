@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion, useMotionValue, animate } from 'framer-motion';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, useMotionValue, animate } from 'framer-motion';
 import { Hero, Section, SectionHeading, Button, Badge, Tooltip } from '../../components/ui';
 import { SEO } from '../../components/ui/SEO';
 import { useOrchardStore } from '../../stores/orchardStore';
@@ -11,15 +11,10 @@ import {
   ChevronRight,
   Search,
   X,
-  CheckCircle2,
-  TreeDeciduous,
-  ShieldCheck,
-  Scale,
-  Sparkles,
 } from 'lucide-react';
 import type { Tree } from '../../types/database';
 
-const TREES_PER_SCROLLER = 10;
+const TREES_PER_PAGE = 10;
 
 export default function AdoptPage() {
   const navigate = useNavigate();
@@ -27,9 +22,7 @@ export default function AdoptPage() {
 
   const [filter, setFilter] = useState<'all' | 'available' | 'adopted' | 'reserved'>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTree, setSelectedTree] = useState<Tree | null>(null);
-  const [batchIndex, setBatchIndex] = useState(0);
-  const [batchDirection, setBatchDirection] = useState(1);
+  const [currentPage, setCurrentPage] = useState(0);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const scrollerPullX = useMotionValue(0);
@@ -37,39 +30,40 @@ export default function AdoptPage() {
   const pullLastX = useRef<number>(0);
   const pullLastTime = useRef<number>(0);
   const pullVelocity = useRef<number>(0);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
   // Filter & search trees
-  const filteredTrees = trees.filter((tree) => {
-    // Search query match
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      const matchId = tree.tree_id.toLowerCase().includes(q);
-      const matchLoc = tree.location_description?.toLowerCase().includes(q) ?? false;
-      if (!matchId && !matchLoc) return false;
+  const filteredTrees = useMemo(() => {
+    return trees.filter((tree) => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase().trim();
+        const matchId = tree.tree_id.toLowerCase().includes(q);
+        const matchLoc = tree.location_description?.toLowerCase().includes(q) ?? false;
+        if (!matchId && !matchLoc) return false;
+      }
+
+      if (filter === 'available') return tree.status === 'available';
+      if (filter === 'adopted') return tree.status === 'adopted';
+      if (filter === 'reserved') return tree.status === 'reserved';
+      return true;
+    });
+  }, [trees, filter, searchQuery]);
+
+  // Split into pages of 10 cards each (e.g., 10 pages for 100 trees)
+  const pages = useMemo<Tree[][]>(() => {
+    const chunks: Tree[][] = [];
+    for (let i = 0; i < filteredTrees.length; i += TREES_PER_PAGE) {
+      chunks.push(filteredTrees.slice(i, i + TREES_PER_PAGE));
     }
+    return chunks;
+  }, [filteredTrees]);
 
-    if (filter === 'available') return tree.status === 'available';
-    if (filter === 'adopted') return tree.status === 'adopted';
-    if (filter === 'reserved') return tree.status === 'reserved';
-    return true;
-  });
+  const totalPages = pages.length;
 
-  const totalBatches = Math.max(1, Math.ceil(filteredTrees.length / TREES_PER_SCROLLER));
-  const safeBatchIndex = Math.min(batchIndex, totalBatches - 1);
-  const visibleBatchTrees = filteredTrees.slice(
-    safeBatchIndex * TREES_PER_SCROLLER,
-    (safeBatchIndex + 1) * TREES_PER_SCROLLER
-  );
-
-  // Reset batch to first set when filters/search change
+  // Reset to page 0 on filter or search change
   useEffect(() => {
-    setBatchIndex(0);
-    setActiveSlideIndex(0);
+    setCurrentPage(0);
     if (carouselRef.current) {
-      carouselRef.current.scrollTo({ left: 0 });
+      carouselRef.current.scrollTo({ left: 0, behavior: 'auto' });
     }
   }, [filter, searchQuery]);
 
@@ -78,42 +72,46 @@ export default function AdoptPage() {
   const adoptedCount = trees.filter((t) => t.status === 'adopted').length;
   const reservedCount = trees.filter((t) => t.status === 'reserved').length;
 
-  // Track scroll position for carousel controls
+  const activeCategoryLabel =
+    filter === 'all'
+      ? 'All Trees'
+      : filter === 'available'
+      ? 'Available'
+      : filter === 'adopted'
+      ? 'Adopted'
+      : 'Reserved';
+
+  // Sync bottom pagination indicator with horizontal swipe scroll
   const handleScroll = () => {
     if (!carouselRef.current) return;
-    const { scrollLeft, scrollWidth, clientWidth } = carouselRef.current;
-    setCanScrollLeft(scrollLeft > 10);
-    setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 10);
-
-    const totalScrollable = scrollWidth - clientWidth;
-    const dotCount = Math.max(1, visibleBatchTrees.length);
-    if (totalScrollable > 0) {
-      const progress = scrollLeft / totalScrollable;
-      setActiveSlideIndex(Math.min(dotCount - 1, Math.round(progress * (dotCount - 1))));
-    } else {
-      setActiveSlideIndex(0);
-    }
+    const { scrollLeft, clientWidth } = carouselRef.current;
+    if (clientWidth <= 0) return;
+    const idx = Math.round(scrollLeft / clientWidth);
+    setCurrentPage(Math.max(0, Math.min(Math.max(0, totalPages - 1), idx)));
   };
 
+  const goToPage = (pageIdx: number) => {
+    if (!carouselRef.current || totalPages === 0) return;
+    const clamped = Math.max(0, Math.min(totalPages - 1, pageIdx));
+    setCurrentPage(clamped);
+    carouselRef.current.scrollTo({
+      left: clamped * carouselRef.current.clientWidth,
+      behavior: 'smooth',
+    });
+  };
+
+  // Keep aligned on resize
   useEffect(() => {
-    handleScroll();
-  }, [filteredTrees.length, safeBatchIndex]);
-
-  const scrollCarousel = (direction: 'left' | 'right') => {
-    if (!carouselRef.current) return;
-    const clientWidth = carouselRef.current.clientWidth;
-    const scrollAmount = direction === 'left' ? -clientWidth * 0.8 : clientWidth * 0.8;
-    carouselRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
-  };
-
-  const handleSelectBatch = (idx: number) => {
-    setBatchDirection(idx >= batchIndex ? 1 : -1);
-    setBatchIndex(idx);
-    setActiveSlideIndex(0);
-    if (carouselRef.current) {
-      carouselRef.current.scrollTo({ left: 0, behavior: 'smooth' });
-    }
-  };
+    const onResize = () => {
+      if (!carouselRef.current) return;
+      carouselRef.current.scrollTo({
+        left: currentPage * carouselRef.current.clientWidth,
+        behavior: 'auto',
+      });
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [currentPage]);
 
   // Carousel end-edge resistance + velocity-preserving spring back
   const handleScrollerPointerDown = (e: React.PointerEvent) => {
@@ -155,6 +153,9 @@ export default function AdoptPage() {
       });
     }
   };
+
+  const activeStart = filteredTrees.length > 0 ? currentPage * TREES_PER_PAGE + 1 : 0;
+  const activeEnd = Math.min((currentPage + 1) * TREES_PER_PAGE, filteredTrees.length);
 
   return (
     <>
@@ -202,23 +203,22 @@ export default function AdoptPage() {
         </div>
       </Section>
 
-      {/* Tree Carousel Section (Section 12: ~6 on desktop / ~3 on mobile) */}
+      {/* 10-Page Horizontal Carousel with 2x5 Mobile Compact Grid & Bottom Pagination */}
       <Section id="tree-carousel" background="cream" padding="default">
         <div className="max-w-wide mx-auto">
-          {/* Section Header & Summary */}
+          {/* Section Header & Search/Filters */}
           <div className="max-w-reading mx-auto text-center mb-8">
             <Badge variant="gold">100 Trees · {pricingConfig.season}</Badge>
             <h2 className="font-display text-section text-charcoal mt-2">
               Select Your Mango Tree
             </h2>
             <p className="font-body text-sm text-charcoal/70 mt-2">
-              Out of 900+ trees at Kesari Van, only 100 are opened for seasonal adoption.{' '}
-              <span className="font-bold text-orchard-green">{availableCount} trees currently available</span> for {formatPrice(pricingConfig.price)}.
+              Tap any tree to view its full orchard profile, plaque preview, and seasonal journey.{' '}
+              <span className="font-bold text-orchard-green">{availableCount} trees currently available</span>.
             </p>
 
             {/* Search Input & Status Filter Tabs */}
             <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
-              {/* Search by Tree ID */}
               <div className="relative w-full sm:w-64">
                 <Search className="w-4 h-4 text-charcoal/40 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -286,326 +286,194 @@ export default function AdoptPage() {
             </div>
           </div>
 
-          {/* 10-Tree Batch Switcher */}
-          {totalBatches > 1 && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5 mb-5">
-              {Array.from({ length: totalBatches }).map((_, idx) => {
-                const startNum = idx * TREES_PER_SCROLLER + 1;
-                const endNum = Math.min((idx + 1) * TREES_PER_SCROLLER, filteredTrees.length);
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleSelectBatch(idx)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-body font-semibold transition-all ${
-                      safeBatchIndex === idx
-                        ? 'bg-orchard-green text-white shadow-sm'
-                        : 'bg-white border border-charcoal/15 text-charcoal/70 hover:border-orchard-green hover:text-orchard-green'
-                    }`}
-                  >
-                    {startNum}–{endNum}
-                  </button>
-                );
-              })}
+          {/* 10-Page Horizontal Scroll-Snap Carousel (Each page = 100% width with 2x5 grid on mobile, 5x2 on desktop) */}
+          {pages.length === 0 ? (
+            <div className="bg-white rounded-softer p-12 text-center border border-charcoal/10">
+              <p className="font-body text-sm text-charcoal/60">
+                No trees found matching your search or filter.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => {
+                  setFilter('all');
+                  setSearchQuery('');
+                }}
+              >
+                Reset Filters
+              </Button>
             </div>
+          ) : (
+            <motion.div
+              ref={carouselRef}
+              onScroll={handleScroll}
+              style={{ x: scrollerPullX }}
+              onPointerDown={handleScrollerPointerDown}
+              onPointerMove={handleScrollerPointerMove}
+              onPointerUp={handleScrollerPointerEnd}
+              onPointerCancel={handleScrollerPointerEnd}
+              className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {pages.map((pageTrees, pageIdx) => (
+                <div
+                  key={`page-${pageIdx}`}
+                  className="w-full flex-shrink-0 snap-start px-0.5 sm:px-1"
+                >
+                  {/* 2x5 Compact Grid on Mobile (grid-cols-2), 5x2 on Desktop (lg:grid-cols-5) */}
+                  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+                    {pageTrees.map((tree) => {
+                      const isAvailable = tree.status === 'available';
+                      const isReserved = tree.status === 'reserved';
+                      const treePhotos = getTreePhotos(tree);
+
+                      return (
+                        <div
+                          key={tree.id}
+                          onClick={() => navigate(`/adopt-a-tree/${tree.tree_id}`)}
+                          className={`cursor-pointer rounded-softer p-2.5 sm:p-3.5 bg-white border flex flex-col justify-between transition-all duration-200 hover:shadow-card-hover select-none ${
+                            isAvailable
+                              ? 'border-charcoal/12 hover:border-orchard-green hover:-translate-y-0.5'
+                              : 'border-charcoal/10 opacity-85 bg-charcoal/[0.02]'
+                          }`}
+                        >
+                          <div>
+                            {/* Square Tree Image Slider */}
+                            <div className="aspect-square rounded-soft bg-soft-sage/20 border border-charcoal/5 relative overflow-hidden mb-2.5">
+                              <TreeImageSlider
+                                photos={treePhotos}
+                                alt={`Tree ${tree.tree_id}`}
+                                showCountBadge={treePhotos.length > 1}
+                              />
+
+                              {/* Status Badge */}
+                              <div className="absolute top-1.5 right-1.5 z-10">
+                                <Badge
+                                  variant={isAvailable ? 'green' : isReserved ? 'gold' : 'neutral'}
+                                  size="sm"
+                                >
+                                  {isAvailable ? 'Available' : isReserved ? 'Reserved' : 'Adopted'}
+                                </Badge>
+                              </div>
+                            </div>
+
+                            {/* Compact Card Title, Short Detail & Price */}
+                            <div className="space-y-1 mb-2.5">
+                              <div className="flex items-center justify-between gap-1">
+                                <h4 className="font-display text-lg sm:text-xl font-bold text-charcoal leading-tight">
+                                  {tree.tree_id}
+                                </h4>
+                                <Tooltip content="Minimum guaranteed harvest; eligible surplus included">
+                                  <span className="font-body text-[10px] font-semibold text-charcoal/60 bg-mango-cream px-1.5 py-0.5 rounded-full">
+                                    {tree.min_guarantee_kg || pricingConfig.min_guarantee_kg}kg+
+                                  </span>
+                                </Tooltip>
+                              </div>
+
+                              <p
+                                className="font-body text-[11px] sm:text-xs text-charcoal/65 truncate"
+                                title={tree.location_description || undefined}
+                              >
+                                {tree.location_description || `Surat Grove · Row ${tree.tree_id.slice(-2)}`}
+                              </p>
+
+                              <div className="pt-1 flex items-baseline justify-between">
+                                <span className="font-body text-sm sm:text-base font-bold text-orchard-green">
+                                  {formatPrice(tree.adoption_fee || pricingConfig.price)}
+                                </span>
+                                <span className="font-body text-[10px] text-charcoal/45">
+                                  {tree.variety}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Single Adopt Button (navigates to full Tree Detail page before checkout) */}
+                          <Button
+                            type="button"
+                            variant={isAvailable ? 'gold' : 'outline'}
+                            size="sm"
+                            fullWidth
+                            className={`text-xs py-2 ${isAvailable ? 'shadow-sm font-semibold' : 'opacity-75'}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/adopt-a-tree/${tree.tree_id}`);
+                            }}
+                          >
+                            {isAvailable ? 'Adopt' : 'View Tree'}
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </motion.div>
           )}
 
-          {/* Carousel Navigation Header */}
-          <div className="flex items-center justify-between mb-4 px-2">
-            <span className="font-body text-xs text-charcoal/60">
-              {filteredTrees.length > 0
-                ? `Showing ${safeBatchIndex * TREES_PER_SCROLLER + 1}–${
-                    safeBatchIndex * TREES_PER_SCROLLER + visibleBatchTrees.length
-                  } of ${filteredTrees.length} trees · Swipe to browse`
-                : 'No trees match your filter'}
-            </span>
+          {/* Sticky Bottom Navigation Bar (Prev/Next Arrows, Page Numbers 1–10, Active Category & Range) */}
+          {totalPages > 0 && (
+            <div className="sticky bottom-3 z-30 mt-6 flex justify-center pointer-events-none">
+              <div className="pointer-events-auto w-full max-w-2xl bg-deep-forest/95 backdrop-blur-md text-white rounded-2xl shadow-elevated border border-white/15 px-3 py-2.5 sm:px-4 sm:py-3 space-y-2">
+                {/* Active Category & Range Status */}
+                <div className="flex items-center justify-between text-[11px] font-body px-1">
+                  <span className="text-dawn-gold font-semibold uppercase tracking-wider">
+                    {activeCategoryLabel} · Trees {activeStart}–{activeEnd} of {filteredTrees.length}
+                  </span>
+                  <span className="text-white/70">
+                    Page {currentPage + 1} / {totalPages}
+                  </span>
+                </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => scrollCarousel('left')}
-                disabled={!canScrollLeft}
-                className="w-9 h-9 rounded-full bg-white border border-charcoal/15 text-charcoal flex items-center justify-center hover:bg-soft-sage/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed shadow-sm"
-                aria-label="Previous trees"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => scrollCarousel('right')}
-                disabled={!canScrollRight}
-                className="w-9 h-9 rounded-full bg-white border border-charcoal/15 text-charcoal flex items-center justify-center hover:bg-soft-sage/40 transition-colors disabled:opacity-30 disabled:cursor-not-allowed shadow-sm"
-                aria-label="Next trees"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
+                {/* Arrows + Numbered Page Pills */}
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => goToPage(currentPage - 1)}
+                    disabled={currentPage === 0}
+                    aria-label="Previous 10 trees"
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
 
-          {/* 10-Tree Card Horizontal Scroller with directional stepper transitions & elastic boundary spring */}
-          <AnimatePresence mode="wait" custom={batchDirection}>
-            <motion.div
-              key={`batch-${safeBatchIndex}-${filter}-${searchQuery}`}
-              custom={batchDirection}
-              initial={{ opacity: 0, scale: 0.97, x: batchDirection * 36 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              exit={{ opacity: 0, scale: 0.97, x: -batchDirection * 36 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <motion.div
-                ref={carouselRef}
-                onScroll={handleScroll}
-                style={{ x: scrollerPullX, scrollbarWidth: 'thin' }}
-                onPointerDown={handleScrollerPointerDown}
-                onPointerMove={handleScrollerPointerMove}
-                onPointerUp={handleScrollerPointerEnd}
-                onPointerCancel={handleScrollerPointerEnd}
-                className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 pt-1 px-1 scroll-smooth"
-              >
-                {visibleBatchTrees.map((tree) => {
-              const isAvailable = tree.status === 'available';
-              const isReserved = tree.status === 'reserved';
-              const treePhotos = getTreePhotos(tree);
-
-              return (
-                <div
-                  key={tree.id}
-                  onClick={() => setSelectedTree(tree)}
-                  className={`flex-shrink-0 snap-start cursor-pointer rounded-softer p-4 bg-white border flex flex-col justify-between transition-all duration-200 hover:shadow-card-hover select-none ${
-                    // Readable card width on medium phones (~82% width) up to desktop (~295px)
-                    'w-[82%] max-w-[330px] sm:w-[300px] md:w-[308px] lg:w-[295px]'
-                  } ${
-                    isAvailable
-                      ? 'border-charcoal/12 hover:border-orchard-green hover:-translate-y-0.5'
-                      : 'border-charcoal/10 opacity-85 bg-charcoal/[0.02]'
-                  }`}
-                >
-                  <div>
-                    {/* Larger Sliding Tree Photo Gallery */}
-                    <div className="aspect-[4/3] rounded-soft bg-soft-sage/20 border border-charcoal/5 relative overflow-hidden mb-3.5">
-                      <TreeImageSlider
-                        photos={treePhotos}
-                        alt={`Tree ${tree.tree_id}`}
-                      />
-
-                      {/* Status Badge top right */}
-                      <div className="absolute top-2.5 right-2.5 z-10">
-                        <Badge
-                          variant={isAvailable ? 'green' : isReserved ? 'gold' : 'neutral'}
-                          size="sm"
+                  <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5 px-1">
+                    {pages.map((_, idx) => {
+                      const isActive = idx === currentPage;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => goToPage(idx)}
+                          aria-label={`Go to page ${idx + 1}`}
+                          className={`min-w-[28px] h-7 px-2 rounded-full text-xs font-body font-semibold transition-all flex-shrink-0 ${
+                            isActive
+                              ? 'bg-[#FFBD59] text-deep-forest shadow-sm scale-105'
+                              : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white'
+                          }`}
                         >
-                          {isAvailable ? 'Available' : isReserved ? 'Reserved' : 'Adopted'}
-                        </Badge>
-                      </div>
-                    </div>
-
-                    {/* Clear Details */}
-                    <div className="space-y-2 mb-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="font-display text-2xl font-bold text-charcoal leading-none">
-                          {tree.tree_id}
-                        </h4>
-                        <span className="font-body text-xs font-medium text-charcoal/60 bg-mango-cream px-2 py-0.5 rounded-full">
-                          {tree.variety}
-                        </span>
-                      </div>
-
-                      <p
-                        className="font-body text-xs text-charcoal/70 line-clamp-2 min-h-[2rem] leading-relaxed"
-                        title={tree.location_description || undefined}
-                      >
-                        {tree.location_description || `Surat Orchard · Row ${tree.tree_id.slice(-2)}`}
-                      </p>
-
-                      <div className="pt-2 border-t border-charcoal/10 flex items-baseline justify-between">
-                        <div>
-                          <span className="font-body text-lg font-bold text-orchard-green">
-                            {formatPrice(tree.adoption_fee || pricingConfig.price)}
-                          </span>
-                          <span className="font-body text-[11px] text-charcoal/50 ml-1">/ season</span>
-                        </div>
-                        <Tooltip content="Minimum guaranteed harvest; eligible surplus also belongs to you">
-                          <span className="font-body text-xs text-charcoal/65 font-semibold underline decoration-dotted decoration-charcoal/30 underline-offset-2">
-                            {tree.min_guarantee_kg || pricingConfig.min_guarantee_kg} kg min.
-                          </span>
-                        </Tooltip>
-                      </div>
-                    </div>
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
                   </div>
 
-                  {/* Single Adopt Button */}
-                  <Button
+                  <button
                     type="button"
-                    variant={isAvailable ? 'gold' : 'outline'}
-                    size="md"
-                    fullWidth
-                    disabled={!isAvailable}
-                    className={isAvailable ? 'shadow-sm font-semibold' : 'opacity-60 cursor-not-allowed'}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (isAvailable) {
-                        navigate(`/adopt-a-tree/checkout?tree=${tree.tree_id}`);
-                      }
-                    }}
+                    onClick={() => goToPage(currentPage + 1)}
+                    disabled={currentPage >= totalPages - 1}
+                    aria-label="Next 10 trees"
+                    className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
-                    {isAvailable ? `Adopt ${tree.tree_id}` : isReserved ? 'Reserved' : 'Already Adopted'}
-                  </Button>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
-              );
-            })}
-              </motion.div>
-            </motion.div>
-          </AnimatePresence>
-
-          {/* 10-Card Carousel Progress Dots */}
-          {visibleBatchTrees.length > 1 && (
-            <div className="flex justify-center items-center gap-1.5 mt-3">
-              {visibleBatchTrees.map((t, idx) => (
-                <span
-                  key={t.id}
-                  className={`h-1.5 rounded-full transition-all duration-200 ${
-                    activeSlideIndex === idx ? 'w-6 bg-orchard-green' : 'w-1.5 bg-charcoal/20'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Batch Next/Prev Footer Controls for easy hopping between 10-card sets */}
-          {totalBatches > 1 && (
-            <div className="flex items-center justify-center gap-3 mt-5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={safeBatchIndex === 0}
-                onClick={() => handleSelectBatch(safeBatchIndex - 1)}
-              >
-                <ChevronLeft className="w-4 h-4 mr-1" /> Previous 10 Trees
-              </Button>
-              <span className="font-body text-xs text-charcoal/60 font-medium">
-                Set {safeBatchIndex + 1} of {totalBatches}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={safeBatchIndex >= totalBatches - 1}
-                onClick={() => handleSelectBatch(safeBatchIndex + 1)}
-              >
-                Next 10 Trees <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
+              </div>
             </div>
           )}
         </div>
       </Section>
-
-      {/* Tree Detail Modal */}
-      {selectedTree && (
-        <div
-          className="fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
-          onClick={() => setSelectedTree(null)}
-        >
-          <div
-            className="bg-white rounded-softer shadow-elevated border border-charcoal/10 max-w-lg w-full p-6 md:p-8 relative space-y-5 my-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setSelectedTree(null)}
-              className="absolute top-4 right-4 z-20 text-charcoal/60 hover:text-charcoal p-1.5 rounded-full bg-white/80 hover:bg-charcoal/5 transition-colors"
-              aria-label="Close modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {/* Larger Sliding Gallery in Modal */}
-            <div className="aspect-[4/3] w-full rounded-soft bg-soft-sage/30 border border-charcoal/10 overflow-hidden">
-              <TreeImageSlider
-                photos={getTreePhotos(selectedTree)}
-                alt={`Tree ${selectedTree.tree_id}`}
-                autoSlideIntervalMs={4000}
-              />
-            </div>
-
-            {/* Tree Modal Header */}
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Badge
-                  variant={
-                    selectedTree.status === 'available'
-                      ? 'green'
-                      : selectedTree.status === 'reserved'
-                      ? 'gold'
-                      : 'neutral'
-                  }
-                  size="sm"
-                >
-                  {selectedTree.status.toUpperCase()}
-                </Badge>
-                <span className="text-xs font-body text-charcoal/50 font-medium">
-                  {pricingConfig.season}
-                </span>
-              </div>
-              <h3 className="font-display text-3xl text-charcoal">Tree {selectedTree.tree_id}</h3>
-              <p className="font-body text-xs text-charcoal/70">{selectedTree.location_description}</p>
-              <p className="font-body text-xs text-charcoal/50">Variety: {selectedTree.variety} · Surat Grove</p>
-            </div>
-
-            {/* Inclusions & Guarantees */}
-            <div className="space-y-3 border-y border-charcoal/10 py-4 font-body text-xs sm:text-sm">
-              <div className="flex justify-between items-center">
-                <span className="text-charcoal/70 flex items-center gap-1.5">
-                  <Scale className="w-4 h-4 text-orchard-green" /> Minimum Harvest Guarantee
-                </span>
-                <span className="font-bold text-orchard-green">{pricingConfig.min_guarantee_kg} kg Minimum</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-charcoal/70 flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-dawn-gold" /> Surplus Harvest Policy
-                </span>
-                <span className="font-medium text-charcoal">Eligible surplus goes to adopter</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-charcoal/70 flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-orchard-green" /> Plaque Tagging
-                </span>
-                <span className="font-medium text-charcoal">Custom brass plaque on tree</span>
-              </div>
-              <div className="flex justify-between items-center pt-2 border-t border-charcoal/5">
-                <span className="text-charcoal/70 font-semibold">Seasonal Adoption Fee</span>
-                <span className="font-bold text-xl text-orchard-green">
-                  {formatPrice(selectedTree.adoption_fee || pricingConfig.price)}
-                </span>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="space-y-3">
-              {selectedTree.status === 'available' ? (
-                <Button
-                  onClick={() => navigate(`/adopt-a-tree/checkout?tree=${selectedTree.tree_id}`)}
-                  variant="gold"
-                  size="lg"
-                  fullWidth
-                  className="shadow-md"
-                >
-                  Adopt Tree {selectedTree.tree_id} for {formatPrice(selectedTree.adoption_fee || pricingConfig.price)}
-                </Button>
-              ) : (
-                <div className="p-3 bg-charcoal/5 rounded-soft text-center text-xs font-body text-charcoal/60">
-                  This tree has already been adopted or reserved for {pricingConfig.season}. Please choose an available tree from the grove.
-                </div>
-              )}
-              <Button
-                onClick={() => setSelectedTree(null)}
-                variant="ghost"
-                size="sm"
-                fullWidth
-              >
-                Close & Browse More Trees
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Inclusions Panel */}
       <Section background="white" padding="default">

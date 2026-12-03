@@ -26,7 +26,7 @@ export default function HomePage() {
         headline="Welcome to an orchard that is writing its next season."
         copy="Every tree has a beginning. Every season brings a new story. And somewhere among these leaves, the next summer is taking shape."
         primaryCTA={{ label: 'Taste the Harvest', href: '/shop' }}
-        secondaryCTA={{ label: 'Explore the Orchard', href: '/orchard' }}
+        secondaryCTA={{ label: 'Adopt Your Own Tree', href: '/adopt-a-tree' }}
         size="large"
       />
 

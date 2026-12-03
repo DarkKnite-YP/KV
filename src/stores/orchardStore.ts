@@ -1322,7 +1322,7 @@ export const useOrchardStore = create<OrchardState>()(
       },
     }),
     {
-      name: 'kesari-van-orchard-state-v6',
+      name: 'kesari-van-orchard-state-v7',
       partialize: (state) => ({
         products: state.products,
         trees: state.trees,

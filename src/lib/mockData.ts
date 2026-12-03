@@ -11,7 +11,7 @@ export const MOCK_PRODUCTS: Product[] = [
 
 Our 10 kg Premium Kesar box is hand-graded to ensure individual mangoes meet or exceed the 200 g threshold. Shipped in cushioned ventilation packs to reach you in pristine ripening stage.`,
     price: 240000, // ₹2,400 in paise
-    compare_price: 280000,
+    compare_price: null,
     weight_kg: 10,
     mango_count: null,
     min_weight_g: 200,
@@ -34,7 +34,7 @@ Our 10 kg Premium Kesar box is hand-graded to ensure individual mangoes meet or 
 
 The result is immaculate golden skin, concentrated natural sugars, and velvety texture. Hand-sorted at a minimum of 250 g per fruit, this 10 kg box is the pride of our harvest.`,
     price: 320000, // ₹3,200 in paise
-    compare_price: 360000,
+    compare_price: null,
     weight_kg: 10,
     mango_count: null,
     min_weight_g: 250,
@@ -57,7 +57,7 @@ The result is immaculate golden skin, concentrated natural sugars, and velvety t
 
 Each presentation box cradles 12 handpicked mangoes (300 g+ minimum each), nestled in sustainable molded pulp cradles. An unforgettable seasonal gift or family celebration centerpiece.`,
     price: 180000, // ₹1,800 in paise
-    compare_price: 210000,
+    compare_price: null,
     weight_kg: null,
     mango_count: 12,
     min_weight_g: 300,

@@ -1,9 +1,9 @@
 // ─── Navigation ───
 export const NAV_ITEMS = [
   { label: 'Shop Mangoes', href: '/shop' },
+  { label: 'Adopt a Tree', href: '/adopt-a-tree' },
   { label: 'Our Orchard', href: '/orchard' },
   { label: 'Our Story', href: '/our-story' },
-  { label: 'Adopt a Tree', href: '/adopt-a-tree' },
   { label: 'Journal', href: '/journal' },
 ] as const;
 

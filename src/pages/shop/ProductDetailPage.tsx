@@ -148,11 +148,6 @@ export default function ProductDetailPage() {
                 <span className="font-display text-3xl md:text-4xl font-semibold text-orchard-green">
                   {formatPrice(product.price)}
                 </span>
-                {product.compare_price && (
-                  <span className="font-body text-base text-charcoal/40 line-through">
-                    {formatPrice(product.compare_price)}
-                  </span>
-                )}
                 <span className="font-body text-xs text-charcoal/50">Shipping calculated separately</span>
               </div>
 

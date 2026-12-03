@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 
 interface AccordionItem {
@@ -39,32 +40,39 @@ export function Accordion({
         return (
           <div key={item.id}>
             <button
+              type="button"
               onClick={() => toggle(item.id)}
               className="flex items-center justify-between w-full py-5 text-left font-body text-base font-medium text-charcoal hover:text-orchard-green transition-colors group"
               aria-expanded={isOpen}
             >
               <span className="pr-4">{item.title}</span>
-              <ChevronDown
-                className={`w-5 h-5 text-charcoal/40 transition-transform duration-200 flex-shrink-0 ${
-                  isOpen ? 'rotate-180' : ''
-                }`}
-              />
+              <motion.span
+                animate={{ rotate: isOpen ? 180 : 0 }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="flex-shrink-0 text-charcoal/45 group-hover:text-orchard-green transition-colors"
+              >
+                <ChevronDown className="w-5 h-5" />
+              </motion.span>
             </button>
-            <div
-              className="overflow-hidden transition-[height,opacity] duration-300 ease-out"
-              style={{
-                height: isOpen ? 'auto' : '0px',
-                opacity: isOpen ? 1 : 0,
-              }}
-            >
-              <div className="font-body text-sm text-charcoal/70 leading-relaxed pb-5">
-                {item.content}
-              </div>
-            </div>
+            <AnimatePresence initial={false}>
+              {isOpen && (
+                <motion.div
+                  key="content"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="overflow-hidden"
+                >
+                  <div className="font-body text-sm text-charcoal/70 leading-relaxed pb-5">
+                    {item.content}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         );
       })}
     </div>
   );
 }
-

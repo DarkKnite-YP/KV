@@ -21,6 +21,7 @@ const OrderSuccessPage = lazy(() => import('./pages/shop/OrderSuccessPage'));
 
 // Adopt
 const AdoptPage = lazy(() => import('./pages/adopt/AdoptPage'));
+const TreeDetailPage = lazy(() => import('./pages/adopt/TreeDetailPage'));
 const HowItWorksPage = lazy(() => import('./pages/adopt/HowItWorksPage'));
 const AdoptionCheckoutPage = lazy(() => import('./pages/adopt/AdoptionCheckoutPage'));
 const AdoptionSuccessPage = lazy(() => import('./pages/adopt/AdoptionSuccessPage'));
@@ -158,6 +159,14 @@ const router = createBrowserRouter([
         element: (
           <Suspense fallback={<PageLoading />}>
             <AdoptionCheckoutPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'adopt-a-tree/:treeId',
+        element: (
+          <Suspense fallback={<PageLoading />}>
+            <TreeDetailPage />
           </Suspense>
         ),
       },

@@ -16,6 +16,7 @@ export default function AdoptionCheckoutPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const treeIdParam = searchParams.get('tree') || 'KV-001';
+  const plaqueParam = searchParams.get('plaque') || '';
 
   const { trees, pricingConfig, adoptTree, addOrder } = useOrchardStore();
   const { user, profile } = useAuthStore();
@@ -29,7 +30,7 @@ export default function AdoptionCheckoutPage() {
     adopterName: '',
     phone: '',
     email: '',
-    plaqueName: '',
+    plaqueName: plaqueParam,
     address1: '',
     city: '',
     state: 'Gujarat',

@@ -450,7 +450,7 @@ export default function AdminDashboard() {
         {/* Mobile Header (Brand Mark tier for compact mobile bar) */}
         <div className="md:hidden bg-deep-forest text-white px-4 py-2.5 flex items-center justify-between shadow-md">
           <Link to="/" className="flex items-center gap-2.5" aria-label="Kesari Van Home">
-            <BrandLogo variant="mark" className="w-8 h-8" />
+            <BrandLogo variant="mark" tone="light" className="w-8 h-8" />
             <span className="font-display text-lg tracking-wider uppercase text-mango-cream">Kesari Van</span>
           </Link>
           <button
