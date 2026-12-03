@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Container, Section, Button, Badge, Accordion, Tooltip } from '../../components/ui';
 import { SEO } from '../../components/ui/SEO';
 import { TreeImageSlider } from '../../components/adopt/TreeImageSlider';
+import { TreeImageLightbox } from '../../components/adopt/TreeImageLightbox';
 import { useOrchardStore } from '../../stores/orchardStore';
 import { formatPrice, getTreePhotos } from '../../lib/utils';
 import {
@@ -31,6 +32,8 @@ export default function TreeDetailPage() {
   );
 
   const [plaquePreviewName, setPlaquePreviewName] = useState('');
+  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   if (!tree) {
     return (
@@ -179,13 +182,23 @@ export default function TreeDetailPage() {
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
           >
-            {/* Left: Full Sliding Gallery */}
+            {/* Left: Full Sliding Gallery (4:3 + Click to Enlarge Lightbox) */}
             <div className="lg:col-span-6 space-y-4">
               <div className="aspect-[4/3] w-full rounded-softer bg-white shadow-card border border-charcoal/10 overflow-hidden relative">
                 <TreeImageSlider
                   photos={treePhotos}
                   alt={`Tree ${tree.tree_id}`}
-                  autoSlideIntervalMs={4500}
+                  autoSlideIntervalMs={isLightboxOpen ? 0 : 4500}
+                  activeIndexOverride={activePhotoIdx}
+                  onSlideChange={setActivePhotoIdx}
+                  onImageClick={
+                    treePhotos.length > 0
+                      ? (idx) => {
+                          setActivePhotoIdx(idx);
+                          setIsLightboxOpen(true);
+                        }
+                      : undefined
+                  }
                 />
                 <div className="absolute top-4 right-4 z-10">
                   <Badge
@@ -197,11 +210,24 @@ export default function TreeDetailPage() {
                 </div>
               </div>
 
-              {/* Thumbnail Quick Strip if multiple images */}
+              {/* Retail Thumbnail Strip */}
               {treePhotos.length > 1 && (
-                <p className="text-center font-body text-xs text-charcoal/55">
-                  Swipe or use the arrows above to browse all {treePhotos.length} photos of Tree {tree.tree_id}.
-                </p>
+                <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                  {treePhotos.map((src, idx) => (
+                    <button
+                      key={`${idx}-${src.slice(0, 20)}`}
+                      type="button"
+                      onClick={() => setActivePhotoIdx(idx)}
+                      className={`w-20 aspect-[4/3] rounded-soft overflow-hidden border-2 flex-shrink-0 transition-all ${
+                        activePhotoIdx === idx
+                          ? 'border-orchard-green ring-2 ring-orchard-green/25'
+                          : 'border-charcoal/15 opacity-70 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={src} alt={`Tree ${tree.tree_id} view ${idx + 1}`} className="w-full h-full object-cover" />
+                    </button>
+                  ))}
+                </div>
               )}
 
               {/* Orchard Coordinates Highlight Card */}
@@ -425,6 +451,15 @@ export default function TreeDetailPage() {
           </div>
         </div>
       </Section>
+      {/* Retail Fullscreen Photo Lightbox */}
+      <TreeImageLightbox
+        isOpen={isLightboxOpen}
+        photos={treePhotos}
+        initialIndex={activePhotoIdx}
+        title={`Tree ${tree.tree_id}`}
+        subtitle={tree.location_description || `${tree.variety} · Surat Grove`}
+        onClose={() => setIsLightboxOpen(false)}
+      />
     </>
   );
 }

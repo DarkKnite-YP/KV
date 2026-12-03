@@ -6,6 +6,7 @@ import { SEO } from '../../components/ui/SEO';
 import { useOrchardStore } from '../../stores/orchardStore';
 import { formatPrice, getTreePhotos } from '../../lib/utils';
 import { TreeImageSlider } from '../../components/adopt/TreeImageSlider';
+import { TreeImageLightbox } from '../../components/adopt/TreeImageLightbox';
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,6 +24,7 @@ export default function AdoptPage() {
   const [filter, setFilter] = useState<'all' | 'available' | 'adopted' | 'reserved'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(0);
+  const [lightboxState, setLightboxState] = useState<{ tree: Tree; index: number } | null>(null);
 
   const carouselRef = useRef<HTMLDivElement>(null);
   const scrollerPullX = useMotionValue(0);
@@ -339,12 +341,17 @@ export default function AdoptPage() {
                           }`}
                         >
                           <div>
-                            {/* Square Tree Image Slider */}
-                            <div className="aspect-square rounded-soft bg-soft-sage/20 border border-charcoal/5 relative overflow-hidden mb-2.5">
+                            {/* 4:3 Tree Image Slider (Click photo to enlarge like retail app) */}
+                            <div className="aspect-[4/3] rounded-soft bg-soft-sage/20 border border-charcoal/5 relative overflow-hidden mb-2.5">
                               <TreeImageSlider
                                 photos={treePhotos}
                                 alt={`Tree ${tree.tree_id}`}
                                 showCountBadge={treePhotos.length > 1}
+                                onImageClick={
+                                  treePhotos.length > 0
+                                    ? (imgIdx) => setLightboxState({ tree, index: imgIdx })
+                                    : undefined
+                                }
                               />
 
                               {/* Status Badge */}
@@ -412,10 +419,10 @@ export default function AdoptPage() {
             </motion.div>
           )}
 
-          {/* Sticky Bottom Navigation Bar (Prev/Next Arrows, Page Numbers 1–10, Active Category & Range) */}
+          {/* Grounded Bottom Navigation Bar below the 10-card grid */}
           {totalPages > 0 && (
-            <div className="sticky bottom-3 z-30 mt-6 flex justify-center pointer-events-none">
-              <div className="pointer-events-auto w-full max-w-2xl bg-deep-forest/95 backdrop-blur-md text-white rounded-2xl shadow-elevated border border-white/15 px-3 py-2.5 sm:px-4 sm:py-3 space-y-2">
+            <div className="mt-7 flex justify-center">
+              <div className="w-full max-w-2xl bg-deep-forest text-white rounded-2xl shadow-card border border-white/10 px-3 py-2.5 sm:px-4 sm:py-3 space-y-2">
                 {/* Active Category & Range Status */}
                 <div className="flex items-center justify-between text-[11px] font-body px-1">
                   <span className="text-dawn-gold font-semibold uppercase tracking-wider">
@@ -516,6 +523,18 @@ export default function AdoptPage() {
           </div>
         </div>
       </Section>
+      {/* Retail-Style Tree Photo Lightbox Viewer */}
+      {lightboxState && (
+        <TreeImageLightbox
+          isOpen={Boolean(lightboxState)}
+          photos={getTreePhotos(lightboxState.tree)}
+          initialIndex={lightboxState.index}
+          title={`Tree ${lightboxState.tree.tree_id}`}
+          subtitle={lightboxState.tree.location_description || `${lightboxState.tree.variety} · Surat Grove`}
+          onClose={() => setLightboxState(null)}
+          onViewTree={() => navigate(`/adopt-a-tree/${lightboxState.tree.tree_id}`)}
+        />
+      )}
     </>
   );
 }

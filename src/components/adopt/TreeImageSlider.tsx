@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useMotionValue, animate } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Camera } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Camera, Maximize2 } from 'lucide-react';
 
 interface TreeImageSliderProps {
   photos: string[];
@@ -8,6 +8,9 @@ interface TreeImageSliderProps {
   className?: string;
   autoSlideIntervalMs?: number;
   showCountBadge?: boolean;
+  onImageClick?: (index: number) => void;
+  activeIndexOverride?: number;
+  onSlideChange?: (index: number) => void;
 }
 
 export function TreeImageSlider({
@@ -16,9 +19,22 @@ export function TreeImageSlider({
   className = '',
   autoSlideIntervalMs = 0,
   showCountBadge = true,
+  onImageClick,
+  activeIndexOverride,
+  onSlideChange,
 }: TreeImageSliderProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [internalIndex, setInternalIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+
+  const activeIndex = activeIndexOverride !== undefined ? activeIndexOverride : internalIndex;
+
+  const setActiveIndex = (updater: number | ((prev: number) => number)) => {
+    const next = typeof updater === 'function' ? updater(activeIndex) : updater;
+    if (activeIndexOverride === undefined) {
+      setInternalIndex(next);
+    }
+    onSlideChange?.(next);
+  };
 
   const containerRef = useRef<HTMLDivElement>(null);
   const dragX = useMotionValue(0);
@@ -31,7 +47,7 @@ export function TreeImageSlider({
   const count = photos.length;
 
   useEffect(() => {
-    if (activeIndex >= count) {
+    if (count > 0 && activeIndex >= count) {
       setActiveIndex(0);
     }
   }, [count, activeIndex]);
@@ -42,7 +58,7 @@ export function TreeImageSlider({
       setActiveIndex((prev) => (prev + 1) % count);
     }, autoSlideIntervalMs);
     return () => clearInterval(timer);
-  }, [count, autoSlideIntervalMs, isPaused]);
+  }, [count, autoSlideIntervalMs, isPaused, activeIndex]);
 
   const goPrev = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -90,10 +106,11 @@ export function TreeImageSlider({
     dragX.set(applyEndResistance(rawDelta));
   };
 
-  const handlePointerUpOrCancel = () => {
+  const handlePointerUpOrCancel = (shouldFireClick = false, e?: React.PointerEvent) => {
     if (pointerStartX.current === null) return;
     const delta = dragX.get();
     const velocity = velocityRef.current;
+    const wasDrag = didDrag.current;
     pointerStartX.current = null;
 
     if (count > 1) {
@@ -113,13 +130,18 @@ export function TreeImageSlider({
       bounce: 0,
       velocity,
     });
+
+    if (shouldFireClick && !wasDrag && onImageClick && count > 0) {
+      e?.stopPropagation();
+      onImageClick(activeIndex);
+    }
   };
 
   if (count === 0) {
     return (
       <div className={`w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-soft-sage/40 to-mango-cream text-charcoal/70 ${className}`}>
-        <span className="text-5xl drop-shadow-sm select-none">🌳</span>
-        <span className="text-[11px] font-body text-charcoal/50 mt-2">Gir Kesar Tree</span>
+        <span className="text-4xl sm:text-5xl drop-shadow-sm select-none">🌳</span>
+        <span className="text-[11px] font-body text-charcoal/50 mt-1.5">Gir Kesar Tree</span>
       </div>
     );
   }
@@ -127,19 +149,25 @@ export function TreeImageSlider({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full overflow-hidden group select-none touch-pan-y ${className}`}
+      className={`relative w-full h-full overflow-hidden group select-none touch-pan-y ${
+        onImageClick ? 'cursor-zoom-in' : ''
+      } ${className}`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => {
         setIsPaused(false);
-        handlePointerUpOrCancel();
+        handlePointerUpOrCancel(false);
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={(e) => {
-        if (didDrag.current) e.stopPropagation();
-        handlePointerUpOrCancel();
+        if (didDrag.current) {
+          e.stopPropagation();
+          handlePointerUpOrCancel(false, e);
+        } else {
+          handlePointerUpOrCancel(true, e);
+        }
       }}
-      onPointerCancel={handlePointerUpOrCancel}
+      onPointerCancel={() => handlePointerUpOrCancel(false)}
     >
       {/* Sliding Track with transform-only animation + drag offset */}
       <motion.div
@@ -163,6 +191,21 @@ export function TreeImageSlider({
           ))}
         </div>
       </motion.div>
+
+      {/* Expand / Click-to-view badge when lightbox is wired */}
+      {onImageClick && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onImageClick(activeIndex);
+          }}
+          aria-label="Enlarge tree photo"
+          className="absolute top-2 left-2 w-7 h-7 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center shadow-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100 z-10"
+        >
+          <Maximize2 className="w-3.5 h-3.5" />
+        </button>
+      )}
 
       {/* Multi-photo Navigation Controls */}
       {count > 1 && (
