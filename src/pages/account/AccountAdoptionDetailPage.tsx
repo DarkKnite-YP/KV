@@ -4,13 +4,22 @@ import { AccountLayout } from '../../components/account/AccountLayout';
 import { SEO } from '../../components/ui/SEO';
 import { Badge, Button, BrandLogo } from '../../components/ui';
 import { ArrowLeft, Award, Calendar, Trees } from 'lucide-react';
-import { useOrchardStore } from '../../stores/orchardStore';
+import { useAuthStore } from '../../stores/authStore';
+import { useOrchardStore, isTreeOwnedByUser } from '../../stores/orchardStore';
 
 export default function AccountAdoptionDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuthStore();
   const { trees } = useOrchardStore();
 
-  const tree = trees.find((t) => t.tree_id === id || t.id === id);
+  const userEmail = user?.email?.toLowerCase();
+  const userPhone = user?.user_metadata?.phone;
+
+  const matchedTree = trees.find((t) => t.tree_id === id || t.id === id);
+  const tree =
+    matchedTree && Boolean(user) && isTreeOwnedByUser(matchedTree, userEmail, userPhone)
+      ? matchedTree
+      : undefined;
 
   if (!tree) {
     return (

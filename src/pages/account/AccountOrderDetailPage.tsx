@@ -5,7 +5,8 @@ import { SEO } from '../../components/ui/SEO';
 import { Badge, Button } from '../../components/ui';
 import { formatPrice } from '../../lib/utils';
 import { ArrowLeft, CheckCircle2, Truck, Package, ShoppingBag } from 'lucide-react';
-import { useOrchardStore } from '../../stores/orchardStore';
+import { useAuthStore } from '../../stores/authStore';
+import { useOrchardStore, isOrderVisibleToUser } from '../../stores/orchardStore';
 
 function getCleanCollectionTitle(order: any): string {
   const isSuspicious = (val?: string) => {
@@ -20,9 +21,17 @@ function getCleanCollectionTitle(order: any): string {
 
 export default function AccountOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { orders } = useOrchardStore();
+  const { user } = useAuthStore();
+  const { orders, trees } = useOrchardStore();
 
-  const order = orders.find((o) => o.order_number === id || o.id === id);
+  const userEmail = user?.email?.toLowerCase();
+  const userPhone = user?.user_metadata?.phone;
+
+  const matchedOrder = orders.find((o) => o.order_number === id || o.id === id);
+  const order =
+    matchedOrder && Boolean(user) && isOrderVisibleToUser(matchedOrder, trees, userEmail, userPhone)
+      ? matchedOrder
+      : undefined;
 
   if (!order) {
     return (

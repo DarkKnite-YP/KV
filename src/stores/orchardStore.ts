@@ -14,6 +14,74 @@ const isUuid = (str?: string | null): boolean => {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(str);
 };
 
+export const extractAdoptionTreeId = (order: {
+  order_number?: string;
+  collection_type?: string;
+  items_summary?: string;
+  notes?: string;
+}): string | null => {
+  const numMatch = order.order_number?.match(/^ADOPT-(KV-\d+)/i);
+  if (numMatch) return numMatch[1].toUpperCase();
+
+  const isAdoption =
+    order.collection_type === 'Tree Adoption' ||
+    order.order_number?.toUpperCase().startsWith('ADOPT-') ||
+    order.items_summary?.toLowerCase().includes('tree adoption');
+
+  if (isAdoption) {
+    const summaryMatch =
+      order.items_summary?.match(/(KV-\d+)/i) || order.notes?.match(/(KV-\d+)/i);
+    if (summaryMatch) return summaryMatch[1].toUpperCase();
+  }
+  return null;
+};
+
+export const isTreeOwnedByUser = (
+  tree: Tree,
+  userEmail?: string | null,
+  userPhone?: string | null
+): boolean => {
+  if (tree.status !== 'adopted' && tree.status !== 'reserved') return false;
+  const treeEmail = tree.adopter_email || tree.adopter_info?.email;
+  const treePhone = tree.adopter_phone || tree.adopter_info?.phone;
+  if (userEmail && treeEmail?.toLowerCase() === userEmail.toLowerCase()) return true;
+  if (
+    userPhone &&
+    treePhone &&
+    treePhone.replace(/\D/g, '') === userPhone.replace(/\D/g, '')
+  ) {
+    return true;
+  }
+  return false;
+};
+
+export const isOrderVisibleToUser = (
+  order: HarvestOrderItem,
+  trees: Tree[],
+  userEmail?: string | null,
+  userPhone?: string | null
+): boolean => {
+  const matchesEmail = Boolean(userEmail && order.email?.toLowerCase() === userEmail.toLowerCase());
+  const matchesPhone = Boolean(
+    userPhone &&
+      order.phone &&
+      order.phone.replace(/\D/g, '') === userPhone.replace(/\D/g, '')
+  );
+  if (!matchesEmail && !matchesPhone) return false;
+
+  if (order.status === 'refunded') return false;
+
+  const adoptionTreeId = extractAdoptionTreeId(order);
+  if (adoptionTreeId) {
+    if (order.status === 'cancelled') return false;
+    const matchedTree = trees.find((t) => t.tree_id.toUpperCase() === adoptionTreeId);
+    if (matchedTree && matchedTree.status !== 'adopted' && matchedTree.status !== 'reserved') {
+      return false;
+    }
+  }
+  return true;
+};
+
 export interface PackagingItem {
   id: string;
   name: string;
@@ -165,6 +233,7 @@ interface OrchardState {
   setTreePrice: (treeId: string, feeInPaise: number) => void;
   reserveTree: (treeId: string, adopter: { name: string; phone: string; email?: string }) => void;
   adoptTree: (treeId: string, adopter: { name: string; phone: string; email?: string }) => void;
+  releaseTreeForRefund: (treeId: string, reason?: string) => void;
 
   // Adoption Pricing
   updateAdoptionPricing: (updates: Partial<AdoptionPricingConfig>) => void;
@@ -172,6 +241,8 @@ interface OrchardState {
   // Order Actions
   addOrder: (order: Omit<HarvestOrderItem, 'id'>) => void;
   updateOrderStatus: (orderId: string, status: HarvestOrderItem['status'], note?: string) => void;
+  refundOrder: (orderId: string, reason?: string) => void;
+  deleteOrder: (orderId: string) => void;
   updateOrderTracking: (orderId: string, courier: string, trackingNumber: string, dispatchDate?: string) => void;
   updateOrderNotes: (orderId: string, notes: string) => void;
 
@@ -524,15 +595,38 @@ export const useOrchardStore = create<OrchardState>()(
         const tree = get().trees.find((t) => t.tree_id === treeId);
         if (!tree) return;
         const prevStatus = tree.status;
+        const now = new Date().toISOString();
+        const shouldClearAdopter = status === 'available';
+
         set((state) => ({
           trees: state.trees.map((t) =>
-            t.tree_id === treeId ? { ...t, status, updated_at: new Date().toISOString() } : t
+            t.tree_id === treeId
+              ? {
+                  ...t,
+                  status,
+                  updated_at: now,
+                  ...(shouldClearAdopter
+                    ? {
+                        adopter_name: null,
+                        adopter_phone: null,
+                        adopter_email: null,
+                        adopter_info: undefined,
+                      }
+                    : {}),
+                }
+              : t
           ),
         }));
 
         if (isRealSupabase()) {
+          const payload: any = { status, updated_at: now };
+          if (shouldClearAdopter) {
+            payload.adopter_name = null;
+            payload.adopter_phone = null;
+            payload.adopter_email = null;
+          }
           (supabase.from('trees') as any)
-            .update({ status, updated_at: new Date().toISOString() })
+            .update(payload)
             .eq('tree_id', treeId)
             .then(({ error }: any) => {
               if (error) console.error(`Failed to set tree status for ${treeId} in Supabase:`, error);
@@ -543,7 +637,7 @@ export const useOrchardStore = create<OrchardState>()(
           action: 'Tree Status Changed',
           target_type: 'tree',
           target_id: treeId,
-          description: `Tree ${treeId} status changed from ${prevStatus} to ${status}`,
+          description: `Tree ${treeId} status changed from ${prevStatus} to ${status}${shouldClearAdopter ? ' (adopter details cleared)' : ''}`,
           previous_value: prevStatus,
           new_value: status,
           admin_user: 'Admin',
@@ -651,6 +745,11 @@ export const useOrchardStore = create<OrchardState>()(
                   adopter_name: adopter.name,
                   adopter_phone: adopter.phone,
                   adopter_email: adopter.email || null,
+                  adopter_info: {
+                    name: adopter.name,
+                    phone: adopter.phone,
+                    email: adopter.email,
+                  },
                   updated_at: new Date().toISOString(),
                 }
               : t
@@ -678,6 +777,96 @@ export const useOrchardStore = create<OrchardState>()(
           target_id: treeId,
           description: `Tree ${treeId} adopted by ${adopter.name} (${adopter.phone})`,
           admin_user: 'System / Customer',
+        });
+      },
+
+      releaseTreeForRefund: (treeId, reason) => {
+        const tree = get().trees.find((t) => t.tree_id === treeId);
+        if (!tree) return;
+
+        const now = new Date().toISOString();
+        const prevAdopter =
+          tree.adopter_name || tree.adopter_info?.name || tree.adopter_email || 'Customer';
+
+        const matchingOrders = get().orders.filter(
+          (o) => extractAdoptionTreeId(o) === treeId.toUpperCase()
+        );
+        const matchingOrderIds = new Set(matchingOrders.map((o) => o.id));
+        const matchingOrderNumbers = matchingOrders.map((o) => o.order_number);
+
+        set((state) => ({
+          trees: state.trees.map((t) =>
+            t.tree_id === treeId
+              ? {
+                  ...t,
+                  status: 'available',
+                  adopter_name: null,
+                  adopter_phone: null,
+                  adopter_email: null,
+                  adopter_info: undefined,
+                  updated_at: now,
+                }
+              : t
+          ),
+          orders: state.orders.filter((o) => !matchingOrderIds.has(o.id)),
+        }));
+
+        if (isRealSupabase()) {
+          // 1. Reset tree back to available and wipe adopter metadata
+          (supabase.from('trees') as any)
+            .update({
+              status: 'available',
+              adopter_name: null,
+              adopter_phone: null,
+              adopter_email: null,
+              updated_at: now,
+            })
+            .eq('tree_id', treeId)
+            .then(({ error }: any) => {
+              if (error) console.error(`Failed to release tree ${treeId} in Supabase:`, error);
+            });
+
+          // 2. Remove linked adoption orders from Supabase orders (cascades order_items)
+          const orderNumbersToDelete = Array.from(
+            new Set([`ADOPT-${treeId}-2027`, ...matchingOrderNumbers])
+          );
+          (supabase.from('orders') as any)
+            .delete()
+            .in('order_number', orderNumbersToDelete)
+            .then(({ error }: any) => {
+              if (error) console.error(`Failed to delete adoption order(s) for ${treeId}:`, error);
+            });
+
+          matchingOrders.forEach((o) => {
+            if (isUuid(o.id)) {
+              (supabase.from('orders') as any)
+                .delete()
+                .eq('id', o.id)
+                .then(({ error }: any) => {
+                  if (error) console.error(`Failed to delete order ${o.id}:`, error);
+                });
+            }
+          });
+
+          // 3. Remove any rows in adoptions table referencing this tree
+          (supabase.from('adoptions') as any)
+            .delete()
+            .eq('tree_id', treeId)
+            .then(({ error }: any) => {
+              if (error) console.warn(`Could not delete adoptions row for ${treeId}:`, error);
+            });
+        }
+
+        get().logActivity({
+          action: 'Tree Refunded & Released',
+          target_type: 'tree',
+          target_id: treeId,
+          description: `Tree ${treeId} released from ${prevAdopter} back to available${
+            reason ? ` — Reason: ${reason}` : ''
+          }${matchingOrderNumbers.length > 0 ? ` (removed order ${matchingOrderNumbers.join(', ')})` : ''}`,
+          previous_value: tree.status,
+          new_value: 'available',
+          admin_user: 'Admin',
         });
       },
 
@@ -764,6 +953,96 @@ export const useOrchardStore = create<OrchardState>()(
           description: `Order ${order.order_number} status changed from ${prevStatus} to ${status}`,
           previous_value: prevStatus,
           new_value: status,
+          admin_user: 'Admin',
+        });
+      },
+
+      refundOrder: (orderId, reason) => {
+        const order = get().orders.find((o) => o.id === orderId || o.order_number === orderId);
+        if (!order) return;
+
+        const adoptionTreeId = extractAdoptionTreeId(order);
+        if (adoptionTreeId) {
+          get().releaseTreeForRefund(
+            adoptionTreeId,
+            reason || `Refund processed for order ${order.order_number}`
+          );
+          return;
+        }
+
+        const now = new Date().toISOString();
+        const refundNote = reason ? `Refunded: ${reason}` : 'Refund processed by Admin';
+        const newNotes = order.notes ? `${order.notes}\n${refundNote}` : refundNote;
+
+        set((state) => ({
+          orders: state.orders.map((o) =>
+            o.id === order.id || o.order_number === order.order_number
+              ? { ...o, status: 'refunded', payment_status: 'refunded', notes: newNotes }
+              : o
+          ),
+        }));
+
+        if (isRealSupabase()) {
+          const query = (supabase.from('orders') as any).update({
+            status: 'refunded',
+            payment_status: 'refunded',
+            notes: newNotes,
+            updated_at: now,
+          });
+          if (isUuid(order.id)) {
+            query.eq('id', order.id).then(({ error }: any) => {
+              if (error) console.error('Failed to refund order in Supabase:', error);
+            });
+          } else {
+            query.eq('order_number', order.order_number).then(({ error }: any) => {
+              if (error) console.error('Failed to refund order in Supabase:', error);
+            });
+          }
+        }
+
+        get().logActivity({
+          action: 'Order Refunded',
+          target_type: 'order',
+          target_id: order.order_number,
+          description: `Order ${order.order_number} refunded${reason ? `: ${reason}` : ''}`,
+          previous_value: order.status,
+          new_value: 'refunded',
+          admin_user: 'Admin',
+        });
+      },
+
+      deleteOrder: (orderId) => {
+        const order = get().orders.find((o) => o.id === orderId || o.order_number === orderId);
+        if (!order) return;
+
+        const adoptionTreeId = extractAdoptionTreeId(order);
+        if (adoptionTreeId) {
+          get().releaseTreeForRefund(adoptionTreeId, `Order ${order.order_number} removed by Admin`);
+          return;
+        }
+
+        set((state) => ({
+          orders: state.orders.filter((o) => o.id !== order.id && o.order_number !== order.order_number),
+        }));
+
+        if (isRealSupabase()) {
+          const query = (supabase.from('orders') as any).delete();
+          if (isUuid(order.id)) {
+            query.eq('id', order.id).then(({ error }: any) => {
+              if (error) console.error('Failed to delete order in Supabase:', error);
+            });
+          } else {
+            query.eq('order_number', order.order_number).then(({ error }: any) => {
+              if (error) console.error('Failed to delete order in Supabase:', error);
+            });
+          }
+        }
+
+        get().logActivity({
+          action: 'Order Deleted',
+          target_type: 'order',
+          target_id: order.order_number,
+          description: `Order ${order.order_number} removed from registry`,
           admin_user: 'Admin',
         });
       },

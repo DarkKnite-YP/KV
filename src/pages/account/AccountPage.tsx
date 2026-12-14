@@ -6,7 +6,7 @@ import { Card, Button, Badge } from '../../components/ui';
 import { formatPrice } from '../../lib/utils';
 import { ShoppingBag, Trees, MapPin, ArrowRight, Clock, PlusCircle } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
-import { useOrchardStore } from '../../stores/orchardStore';
+import { useOrchardStore, isTreeOwnedByUser, isOrderVisibleToUser } from '../../stores/orchardStore';
 
 export default function AccountPage() {
   const { user } = useAuthStore();
@@ -15,21 +15,13 @@ export default function AccountPage() {
   const userEmail = user?.email?.toLowerCase();
   const userPhone = user?.user_metadata?.phone;
 
-  const userOrders = orders.filter((o) => {
-    if (!user) return false;
-    if (userEmail && o.email?.toLowerCase() === userEmail) return true;
-    if (userPhone && o.phone?.replace(/\D/g, '') === userPhone.replace(/\D/g, '')) return true;
-    return false;
-  });
+  const userOrders = orders.filter((o) =>
+    Boolean(user) && isOrderVisibleToUser(o, trees, userEmail, userPhone)
+  );
 
-  const userTrees = trees.filter((t) => {
-    if (!user) return false;
-    const treeEmail = t.adopter_email || t.adopter_info?.email;
-    const treePhone = t.adopter_phone || t.adopter_info?.phone;
-    if (userEmail && treeEmail?.toLowerCase() === userEmail) return true;
-    if (userPhone && treePhone?.replace(/\D/g, '') === userPhone.replace(/\D/g, '')) return true;
-    return false;
-  });
+  const userTrees = trees.filter((t) =>
+    Boolean(user) && isTreeOwnedByUser(t, userEmail, userPhone)
+  );
 
   const activeOrder = userOrders[0];
   const adoptedTree = userTrees[0];

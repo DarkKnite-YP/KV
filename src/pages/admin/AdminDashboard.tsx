@@ -2,7 +2,13 @@ import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { SEO } from '../../components/ui/SEO';
 import { Badge, Button, BrandLogo } from '../../components/ui';
-import { useOrchardStore, type HarvestOrderItem, type OrchardVisitItem, type PackagingItem } from '../../stores/orchardStore';
+import {
+  useOrchardStore,
+  extractAdoptionTreeId,
+  type HarvestOrderItem,
+  type OrchardVisitItem,
+  type PackagingItem,
+} from '../../stores/orchardStore';
 import { formatPrice, formatDate, formatDateShort, getTreePhotos } from '../../lib/utils';
 import { compressImage } from '../../lib/imageCompression';
 import {
@@ -75,12 +81,15 @@ export default function AdminDashboard() {
     trees,
     updateTree,
     setTreeStatus,
+    releaseTreeForRefund,
     updateTreePhotos,
     setTreePrice,
     pricingConfig,
     updateAdoptionPricing,
     orders,
     updateOrderStatus,
+    refundOrder,
+    deleteOrder,
     updateOrderTracking,
     updateOrderNotes,
     visits,
@@ -119,14 +128,18 @@ export default function AdminDashboard() {
   const [compressedFileStats, setCompressedFileStats] = useState<{ origKB: number; compKB: number; count: number } | null>(null);
   const [isCompressing, setIsCompressing] = useState(false);
   const [selectedTreeForAdopter, setSelectedTreeForAdopter] = useState<Tree | null>(null);
+  const [confirmReleaseTreeId, setConfirmReleaseTreeId] = useState<string | null>(null);
+  const [confirmAdopterRelease, setConfirmAdopterRelease] = useState(false);
 
   // Product Modal
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
 
-  // Order Modals
+  // Order Modals & inline confirmations
   const [selectedOrderForView, setSelectedOrderForView] = useState<HarvestOrderItem | null>(null);
   const [selectedOrderForDispatch, setSelectedOrderForDispatch] = useState<HarvestOrderItem | null>(null);
+  const [confirmRefundOrderId, setConfirmRefundOrderId] = useState<string | null>(null);
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null);
   const [dispatchData, setDispatchData] = useState({ courier: 'Blue Dart', trackingNumber: '', dispatchDate: new Date().toISOString().split('T')[0] });
   const [selectedOrderForPackingSlip, setSelectedOrderForPackingSlip] = useState<HarvestOrderItem | null>(null);
 
@@ -1112,19 +1125,22 @@ export default function AdminDashboard() {
                             </Badge>
                           </td>
                           <td className="py-3 px-4">
-                            {tree.adopter_info ? (
+                            {tree.status !== 'available' && (tree.adopter_info || tree.adopter_name) ? (
                               <button
-                                onClick={() => setSelectedTreeForAdopter(tree)}
+                                onClick={() => {
+                                  setConfirmAdopterRelease(false);
+                                  setSelectedTreeForAdopter(tree);
+                                }}
                                 className="text-xs text-orchard-green font-semibold hover:underline flex items-center gap-1"
                               >
-                                <User className="w-3.5 h-3.5" /> {tree.adopter_info.name}
+                                <User className="w-3.5 h-3.5" /> {tree.adopter_info?.name || tree.adopter_name}
                               </button>
                             ) : (
                               <span className="text-charcoal/40 italic">None</span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                            <div className="relative flex items-center justify-end gap-1.5">
                               {/* Upload/Manage Multiple Photos Button */}
                               <button
                                 onClick={() => {
@@ -1143,10 +1159,64 @@ export default function AdminDashboard() {
                                 )}
                               </button>
 
+                              {/* Refund & Release Tree Button (when adopted or reserved) */}
+                              {(tree.status === 'adopted' || tree.status === 'reserved') && (
+                                <button
+                                  onClick={() =>
+                                    setConfirmReleaseTreeId(
+                                      confirmReleaseTreeId === tree.tree_id ? null : tree.tree_id
+                                    )
+                                  }
+                                  className="px-2 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded text-[11px] font-semibold hover:bg-rose-100 flex items-center gap-1 transition-colors"
+                                  title="Refund customer adoption and make tree available again"
+                                >
+                                  <RotateCcw className="w-3 h-3" /> Release
+                                </button>
+                              )}
+
+                              {/* Inline Confirm Popover for Tree Release */}
+                              {confirmReleaseTreeId === tree.tree_id && (
+                                <div className="absolute right-0 top-9 z-30 w-64 bg-white rounded-soft shadow-elevated border border-rose-200 p-3 text-left space-y-2 animate-fade-in">
+                                  <p className="font-semibold text-charcoal text-xs">
+                                    Refund & Release {tree.tree_id}?
+                                  </p>
+                                  <p className="text-[11px] text-charcoal/70 leading-snug">
+                                    Clears customer adoption, deletes the linked adoption order, and returns {tree.tree_id} to <strong>Available</strong>.
+                                  </p>
+                                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                                    <button
+                                      onClick={() => setConfirmReleaseTreeId(null)}
+                                      className="px-2 py-1 rounded text-[11px] text-charcoal/70 hover:bg-charcoal/5"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        releaseTreeForRefund(tree.tree_id, 'Refund raised by customer / Admin release');
+                                        setConfirmReleaseTreeId(null);
+                                      }}
+                                      className="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700"
+                                    >
+                                      Confirm Release
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+
                               {/* Quick Status Cycle / Select */}
                               <select
                                 value={tree.status}
-                                onChange={(e) => setTreeStatus(tree.tree_id, e.target.value as any)}
+                                onChange={(e) => {
+                                  const nextStatus = e.target.value as any;
+                                  if (
+                                    nextStatus === 'available' &&
+                                    (tree.status === 'adopted' || tree.status === 'reserved')
+                                  ) {
+                                    setConfirmReleaseTreeId(tree.tree_id);
+                                    return;
+                                  }
+                                  setTreeStatus(tree.tree_id, nextStatus);
+                                }}
                                 className="text-[11px] py-1 px-1.5 rounded border border-charcoal/20 bg-white focus:outline-none"
                               >
                                 <option value="available">Available</option>
@@ -1299,7 +1369,7 @@ export default function AdminDashboard() {
                 </div>
 
                 <div className="flex flex-wrap gap-1.5 w-full sm:w-auto">
-                  {['all', 'confirmed', 'preparing', 'dispatched', 'delivered', 'cancelled'].map((st) => (
+                  {['all', 'confirmed', 'preparing', 'dispatched', 'delivered', 'refunded', 'cancelled'].map((st) => (
                     <button
                       key={st}
                       onClick={() => setOrderFilter(st)}
@@ -1371,7 +1441,7 @@ export default function AdminDashboard() {
                             </Badge>
                           </td>
                           <td className="py-3 px-4 text-right">
-                            <div className="flex items-center justify-end gap-1.5">
+                            <div className="relative flex items-center justify-end gap-1.5">
                               {/* View Details */}
                               <button
                                 onClick={() => setSelectedOrderForView(order)}
@@ -1424,6 +1494,105 @@ export default function AdminDashboard() {
                                 >
                                   Delivered
                                 </button>
+                              )}
+
+                              {/* Refund / Release Order Button */}
+                              {order.status !== 'refunded' && order.status !== 'cancelled' && (
+                                <button
+                                  onClick={() => {
+                                    setConfirmDeleteOrderId(null);
+                                    setConfirmRefundOrderId(
+                                      confirmRefundOrderId === order.id ? null : order.id
+                                    );
+                                  }}
+                                  className="px-2 py-1 bg-rose-50 text-rose-700 border border-rose-200 rounded text-[11px] font-semibold hover:bg-rose-100 flex items-center gap-1"
+                                  title={
+                                    extractAdoptionTreeId(order)
+                                      ? `Refund & Release Tree ${extractAdoptionTreeId(order)}`
+                                      : 'Refund & Cancel Order'
+                                  }
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                  {extractAdoptionTreeId(order) ? 'Release Tree' : 'Refund'}
+                                </button>
+                              )}
+
+                              {/* Delete Order Button */}
+                              <button
+                                onClick={() => {
+                                  setConfirmRefundOrderId(null);
+                                  setConfirmDeleteOrderId(
+                                    confirmDeleteOrderId === order.id ? null : order.id
+                                  );
+                                }}
+                                className="p-1.5 text-charcoal/40 hover:text-rose-600 hover:bg-rose-50 rounded"
+                                title="Delete Order"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Inline Refund Confirmation */}
+                              {confirmRefundOrderId === order.id && (
+                                <div className="absolute right-0 top-9 z-30 w-64 bg-white rounded-soft shadow-elevated border border-rose-200 p-3 text-left space-y-2 animate-fade-in">
+                                  <p className="font-semibold text-charcoal text-xs">
+                                    {extractAdoptionTreeId(order)
+                                      ? `Refund & Release ${extractAdoptionTreeId(order)}?`
+                                      : `Refund ${order.order_number}?`}
+                                  </p>
+                                  <p className="text-[11px] text-charcoal/70 leading-snug">
+                                    {extractAdoptionTreeId(order)
+                                      ? `Returns Tree ${extractAdoptionTreeId(order)} to Available and removes this adoption from the customer's account.`
+                                      : 'Marks order & payment as refunded and removes it from the customer order view.'}
+                                  </p>
+                                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                                    <button
+                                      onClick={() => setConfirmRefundOrderId(null)}
+                                      className="px-2 py-1 rounded text-[11px] text-charcoal/70 hover:bg-charcoal/5"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        refundOrder(order.id, 'Refund processed from Admin Panel');
+                                        setConfirmRefundOrderId(null);
+                                      }}
+                                      className="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700"
+                                    >
+                                      Confirm Refund
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+
+                              {/* Inline Delete Confirmation */}
+                              {confirmDeleteOrderId === order.id && (
+                                <div className="absolute right-0 top-9 z-30 w-60 bg-white rounded-soft shadow-elevated border border-rose-200 p-3 text-left space-y-2 animate-fade-in">
+                                  <p className="font-semibold text-charcoal text-xs">
+                                    Remove {order.order_number}?
+                                  </p>
+                                  <p className="text-[11px] text-charcoal/70 leading-snug">
+                                    {extractAdoptionTreeId(order)
+                                      ? `Deletes this order and returns Tree ${extractAdoptionTreeId(order)} to Available.`
+                                      : 'Permanently removes this order from Supabase.'}
+                                  </p>
+                                  <div className="flex items-center justify-end gap-1.5 pt-1">
+                                    <button
+                                      onClick={() => setConfirmDeleteOrderId(null)}
+                                      className="px-2 py-1 rounded text-[11px] text-charcoal/70 hover:bg-charcoal/5"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        deleteOrder(order.id);
+                                        setConfirmDeleteOrderId(null);
+                                      }}
+                                      className="px-2.5 py-1 rounded bg-rose-600 text-white text-[11px] font-semibold hover:bg-rose-700"
+                                    >
+                                      Yes, Delete
+                                    </button>
+                                  </div>
+                                </div>
                               )}
                             </div>
                           </td>
@@ -2191,16 +2360,20 @@ export default function AdminDashboard() {
               <div className="p-3 bg-mango-cream/40 rounded-soft space-y-2 border border-charcoal/5">
                 <div className="flex items-center gap-2">
                   <User className="w-4 h-4 text-orchard-green" />
-                  <span className="font-bold text-charcoal text-sm">{selectedTreeForAdopter.adopter_info?.name}</span>
+                  <span className="font-bold text-charcoal text-sm">
+                    {selectedTreeForAdopter.adopter_info?.name || selectedTreeForAdopter.adopter_name}
+                  </span>
                 </div>
-                <div className="flex items-center gap-2 text-charcoal/70">
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>{selectedTreeForAdopter.adopter_info?.phone}</span>
-                </div>
-                {selectedTreeForAdopter.adopter_info?.email && (
+                {(selectedTreeForAdopter.adopter_info?.phone || selectedTreeForAdopter.adopter_phone) && (
+                  <div className="flex items-center gap-2 text-charcoal/70">
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>{selectedTreeForAdopter.adopter_info?.phone || selectedTreeForAdopter.adopter_phone}</span>
+                  </div>
+                )}
+                {(selectedTreeForAdopter.adopter_info?.email || selectedTreeForAdopter.adopter_email) && (
                   <div className="flex items-center gap-2 text-charcoal/70">
                     <Mail className="w-3.5 h-3.5" />
-                    <span>{selectedTreeForAdopter.adopter_info?.email}</span>
+                    <span>{selectedTreeForAdopter.adopter_info?.email || selectedTreeForAdopter.adopter_email}</span>
                   </div>
                 )}
               </div>
@@ -2212,9 +2385,59 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            <Button onClick={() => setSelectedTreeForAdopter(null)} variant="primary" size="sm" fullWidth>
-              Done
-            </Button>
+            {confirmAdopterRelease ? (
+              <div className="p-3.5 rounded-soft bg-rose-50 border border-rose-200 space-y-3 font-body text-xs">
+                <p className="font-semibold text-rose-800">
+                  Confirm Refund & Release for Tree {selectedTreeForAdopter.tree_id}?
+                </p>
+                <p className="text-rose-700/80 leading-relaxed">
+                  This will remove the customer&apos;s adoption assignment, delete the linked adoption order, and list Tree {selectedTreeForAdopter.tree_id} as <strong>Available</strong> again.
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => setConfirmAdopterRelease(false)}
+                    variant="ghost"
+                    size="sm"
+                    fullWidth
+                  >
+                    Cancel
+                  </Button>
+                  <button
+                    onClick={() => {
+                      releaseTreeForRefund(
+                        selectedTreeForAdopter.tree_id,
+                        'Refund raised by customer / Released from Adopter modal'
+                      );
+                      setConfirmAdopterRelease(false);
+                      setSelectedTreeForAdopter(null);
+                    }}
+                    className="w-full px-3 py-2 rounded-soft bg-rose-600 text-white font-semibold hover:bg-rose-700 transition-colors"
+                  >
+                    Yes, Release Tree
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  onClick={() => setConfirmAdopterRelease(true)}
+                  className="w-full px-3 py-2 rounded-soft border border-rose-200 bg-rose-50 text-rose-700 font-body text-xs font-semibold hover:bg-rose-100 flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Refund & Release Tree
+                </button>
+                <Button
+                  onClick={() => {
+                    setConfirmAdopterRelease(false);
+                    setSelectedTreeForAdopter(null);
+                  }}
+                  variant="primary"
+                  size="sm"
+                  fullWidth
+                >
+                  Done
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}

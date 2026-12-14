@@ -47,8 +47,21 @@ export async function syncFromSupabase(): Promise<{ success: boolean; message: s
     if (!treeErr && dbTrees && dbTrees.length > 0) {
       const normalizedTrees = dbTrees.map((t: any) => {
         const photos = getTreePhotos(t);
+        const isAssigned = t.status === 'adopted' || t.status === 'reserved';
+        const hasAdopterData = Boolean(t.adopter_name || t.adopter_phone || t.adopter_email);
         return {
           ...t,
+          adopter_name: isAssigned ? t.adopter_name : null,
+          adopter_phone: isAssigned ? t.adopter_phone : null,
+          adopter_email: isAssigned ? t.adopter_email : null,
+          adopter_info:
+            isAssigned && hasAdopterData
+              ? t.adopter_info || {
+                  name: t.adopter_name || 'Orchard Patron',
+                  phone: t.adopter_phone || '',
+                  email: t.adopter_email || undefined,
+                }
+              : undefined,
           photo_url: photos[0] || null,
           photos,
         };

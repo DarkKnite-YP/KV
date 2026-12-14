@@ -4,7 +4,7 @@ import { SEO } from '../../components/ui/SEO';
 import { Badge, Button } from '../../components/ui';
 import { Trees, ArrowRight } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
-import { useOrchardStore } from '../../stores/orchardStore';
+import { useOrchardStore, isTreeOwnedByUser } from '../../stores/orchardStore';
 
 export default function AccountAdoptionsPage() {
   const { user } = useAuthStore();
@@ -13,14 +13,9 @@ export default function AccountAdoptionsPage() {
   const userEmail = user?.email?.toLowerCase();
   const userPhone = user?.user_metadata?.phone;
 
-  const userTrees = trees.filter((t) => {
-    if (!user) return false;
-    const treeEmail = t.adopter_email || t.adopter_info?.email;
-    const treePhone = t.adopter_phone || t.adopter_info?.phone;
-    if (userEmail && treeEmail?.toLowerCase() === userEmail) return true;
-    if (userPhone && treePhone?.replace(/\D/g, '') === userPhone.replace(/\D/g, '')) return true;
-    return false;
-  });
+  const userTrees = trees.filter((t) =>
+    Boolean(user) && isTreeOwnedByUser(t, userEmail, userPhone)
+  );
 
   return (
     <>
@@ -72,7 +67,7 @@ export default function AccountAdoptionsPage() {
                 Select your personal tree from our 100-Tree Registry in Surat to enjoy a guaranteed 25 kg minimum harvest and personal farm visit privileges.
               </p>
             </div>
-            <Button href="/adopt" variant="primary" size="md">
+            <Button href="/adopt-a-tree" variant="primary" size="md">
               Explore 100-Tree Registry
             </Button>
           </div>
