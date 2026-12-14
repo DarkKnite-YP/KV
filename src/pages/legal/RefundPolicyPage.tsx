@@ -61,7 +61,7 @@ export default function RefundPolicyPage() {
                 Adopting a tree is a seasonal agricultural commitment. Specific refund provisions include:
               </p>
               <ul className="list-disc pl-5 space-y-2">
-                <li><strong>Prior to Plaque Allocation:</strong> If you cancel within 48 hours of adoption, a full refund will be processed.</li>
+                <li><strong>Early Cancellation Window:</strong> If you cancel within 48 hours of adoption, a full refund will be processed.</li>
                 <li><strong>Tree Health & Substitution:</strong> In the rare event that an adopted tree suffers severe health decline or storm damage, we will notify you and offer either an equivalent tree in the same block or a 100% refund.</li>
                 <li><strong>Harvest Shortfall:</strong> We guarantee 25 kg minimum harvest. If adverse weather reduces your tree's yield below 25 kg, the shortfall is fulfilled from the orchard's verified Gir Kesar buffer stock.</li>
               </ul>

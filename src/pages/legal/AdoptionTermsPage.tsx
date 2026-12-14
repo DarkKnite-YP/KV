@@ -32,7 +32,7 @@ export default function AdoptionTermsPage() {
                 <div><strong>Minimum Guarantee:</strong> 25 kg fresh Gir Kesar mangoes</div>
                 <div><strong>Surplus Yield:</strong> Eligible excess yield belongs to the adopter</div>
                 <div><strong>Shipping Charges:</strong> Billed separately prior to harvest dispatch</div>
-                <div><strong>Term:</strong> Single mango season (2025)</div>
+                <div><strong>Term:</strong> Single mango season (2027)</div>
                 <div><strong>Orchard Location:</strong> Umbhel, Kamrej, Surat, Gujarat</div>
               </div>
             </div>
@@ -49,7 +49,7 @@ export default function AdoptionTermsPage() {
             <div className="space-y-2">
               <h3 className="font-display text-2xl text-charcoal">2. Tree Selection & Numbering</h3>
               <p>
-                Adopters choose from an inventory of 100 available trees. Upon payment confirmation, the selected Tree ID (e.g., KV-021) is bound to your account, and a physical engraved plaque is affixed to the designated tree row.
+                Adopters choose from an inventory of 100 available trees. Upon payment confirmation, the selected Tree ID (e.g., KV-021) is bound to your account and recorded in our orchard registry for the duration of the 2027 season.
               </p>
             </div>
 

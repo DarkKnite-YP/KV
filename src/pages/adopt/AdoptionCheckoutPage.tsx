@@ -16,7 +16,6 @@ export default function AdoptionCheckoutPage() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const treeIdParam = searchParams.get('tree') || 'KV-001';
-  const plaqueParam = searchParams.get('plaque') || '';
 
   const { trees, pricingConfig, adoptTree, addOrder } = useOrchardStore();
   const { user, profile } = useAuthStore();
@@ -30,7 +29,6 @@ export default function AdoptionCheckoutPage() {
     adopterName: '',
     phone: '',
     email: '',
-    plaqueName: plaqueParam,
     address1: '',
     city: '',
     state: 'Gujarat',
@@ -80,7 +78,7 @@ export default function AdoptionCheckoutPage() {
     setIsProcessing(true);
 
     setTimeout(() => {
-      const adoptionId = `ADOPT-${tree.tree_id}-2025`;
+      const adoptionId = `ADOPT-${tree.tree_id}-2027`;
 
       // 1. Update tree status in registry
       adoptTree(tree.tree_id, {
@@ -90,9 +88,7 @@ export default function AdoptionCheckoutPage() {
       });
 
       const adoptionSummary = `Tree Adoption: Tree ${tree.tree_id} (${tree.variety} · ${pricingConfig.min_guarantee_kg}kg guarantee)`;
-      const formattedNotes = formData.plaqueName
-        ? `Items: ${adoptionSummary} | Plaque: "${formData.plaqueName}"`
-        : `Items: ${adoptionSummary}`;
+      const formattedNotes = `Items: ${adoptionSummary}`;
 
       // 2. Add an order record into harvest orders store
       addOrder({
@@ -315,15 +311,6 @@ export default function AdoptionCheckoutPage() {
                     placeholder="name@example.com"
                   />
 
-                  <Input
-                    label="Name to Engrave on Tree Plaque (Optional)"
-                    name="plaqueName"
-                    value={formData.plaqueName}
-                    onChange={handleInputChange}
-                    hint="Leave blank to use Adopter Full Name"
-                    placeholder="E.g. The Patel Family Tree"
-                  />
-
                   <h4 className="font-display text-xl text-charcoal pt-4 border-t border-charcoal/10">
                     Anticipated Harvest Delivery Address
                   </h4>
@@ -405,10 +392,6 @@ export default function AdoptionCheckoutPage() {
                   </div>
                   <div className="flex justify-between">
                     <span>Weekly WhatsApp Updates</span>
-                    <span className="font-medium text-charcoal">Included</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Physical Tree Plaque</span>
                     <span className="font-medium text-charcoal">Included</span>
                   </div>
                 </div>

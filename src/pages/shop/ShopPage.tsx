@@ -1,15 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Hero, Section, SectionHeading, Button, Card, Badge } from '../../components/ui';
 import { SEO } from '../../components/ui/SEO';
 import { useOrchardStore } from '../../stores/orchardStore';
 import { useCartStore } from '../../stores/cartStore';
 import { formatPrice } from '../../lib/utils';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 
 export default function ShopPage() {
   const products = useOrchardStore((s) => s.products);
   const addItem = useCartStore((s) => s.addItem);
+  const [addedId, setAddedId] = useState<string | null>(null);
 
   return (
     <>
@@ -74,7 +75,7 @@ export default function ShopPage() {
                 <div className="pt-4 border-t border-charcoal/10 space-y-3">
                   <div className="flex items-center gap-3">
                     <Button
-                      onClick={() =>
+                      onClick={() => {
                         addItem({
                           id: product.id,
                           name: product.name,
@@ -86,14 +87,24 @@ export default function ShopPage() {
                           is_bagged: product.is_bagged,
                           image_url: null,
                           stock_quantity: product.stock_quantity,
-                        })
-                      }
-                      variant="gold"
+                        });
+                        setAddedId(product.id);
+                        setTimeout(() => {
+                          setAddedId((curr) => (curr === product.id ? null : curr));
+                        }, 1500);
+                      }}
+                      variant={addedId === product.id ? 'primary' : 'gold'}
                       size="sm"
                       fullWidth
-                      className="shadow-sm"
+                      className="shadow-sm transition-colors duration-200"
                     >
-                      Add to Basket
+                      {addedId === product.id ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Check className="w-4 h-4" /> Added to Basket
+                        </span>
+                      ) : (
+                        'Add to Basket'
+                      )}
                     </Button>
                     <Link
                       to={`/shop/${product.slug}`}

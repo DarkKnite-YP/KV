@@ -17,8 +17,8 @@ export default function HowItWorksPage() {
     },
     {
       num: '03',
-      title: 'Tree Tagging & Certificate',
-      desc: 'We physically engrave and hang your personalized name plaque on the tree in Surat, and issue your official digital Adoption Certificate.',
+      title: 'Tree Assignment & Certificate',
+      desc: 'Your selected Tree ID is officially linked to your account in our Surat orchard registry, and we issue your digital Adoption Certificate.',
     },
     {
       num: '04',
@@ -112,7 +112,7 @@ export default function HowItWorksPage() {
           </p>
           <div className="pt-2">
             <Button href="/adopt-a-tree" variant="gold">
-              Select Your 2025 Tree
+              Select Your 2027 Tree
             </Button>
           </div>
         </div>

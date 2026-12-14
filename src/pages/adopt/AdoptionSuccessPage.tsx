@@ -7,7 +7,7 @@ import { CheckCircle2, ArrowRight } from 'lucide-react';
 export default function AdoptionSuccessPage() {
   const [searchParams] = useSearchParams();
   const treeId = searchParams.get('treeId') || 'KV-021';
-  const adoptionId = searchParams.get('adoptionId') || `ADOPT-${treeId}-2025`;
+  const adoptionId = searchParams.get('adoptionId') || `ADOPT-${treeId}-2027`;
 
   return (
     <>
@@ -38,7 +38,7 @@ export default function AdoptionSuccessPage() {
               <div className="flex items-center justify-between border-b border-charcoal/10 pb-3">
                 <div>
                   <h3 className="font-display text-2xl text-charcoal">Tree {treeId}</h3>
-                  <p className="font-body text-xs text-charcoal/60">Gir Kesar · Season 2025</p>
+                  <p className="font-body text-xs text-charcoal/60">Gir Kesar · Season 2027</p>
                 </div>
                 <Badge variant="green">Active</Badge>
               </div>
@@ -57,7 +57,7 @@ export default function AdoptionSuccessPage() {
               <ul className="space-y-3 font-body text-xs text-charcoal/70">
                 <li className="flex items-start gap-2">
                   <span className="text-dawn-gold font-bold">1.</span>
-                  <span><strong>Physical Plaque:</strong> We will hang your engraved tag on the tree row this week.</span>
+                  <span><strong>Tree Allocation:</strong> Tree {treeId} is now officially assigned to your account for Season 2027.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-dawn-gold font-bold">2.</span>

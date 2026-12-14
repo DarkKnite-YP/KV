@@ -19,9 +19,17 @@ export interface CartLine {
   quantity: number;
 }
 
+export interface CartAddedEvent {
+  id: string;
+  productName: string;
+  quantity: number;
+  timestamp: number;
+}
+
 interface CartState {
   lines: CartLine[];
   isOpen: boolean;
+  lastAddedEvent: CartAddedEvent | null;
 
   // Actions
   addItem: (product: CartProduct, quantity?: number) => void;
@@ -30,6 +38,7 @@ interface CartState {
   clearCart: () => void;
   toggleCart: () => void;
   setCartOpen: (open: boolean) => void;
+  dismissAddedEvent: () => void;
 
   // Computed
   totalItems: () => number;
@@ -41,12 +50,20 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       lines: [],
       isOpen: false,
+      lastAddedEvent: null,
 
       addItem: (product, quantity = 1) => {
         set((state) => {
           const existing = state.lines.find(
             (line) => line.product.id === product.id
           );
+
+          const addedEvent: CartAddedEvent = {
+            id: product.id,
+            productName: product.name,
+            quantity,
+            timestamp: Date.now(),
+          };
 
           if (existing) {
             const newQty = Math.min(
@@ -59,6 +76,7 @@ export const useCartStore = create<CartState>()(
                   ? { ...line, quantity: newQty }
                   : line
               ),
+              lastAddedEvent: addedEvent,
             };
           }
 
@@ -67,6 +85,7 @@ export const useCartStore = create<CartState>()(
               ...state.lines,
               { product, quantity: Math.min(quantity, product.stock_quantity) },
             ],
+            lastAddedEvent: addedEvent,
           };
         });
       },
@@ -94,10 +113,11 @@ export const useCartStore = create<CartState>()(
         }));
       },
 
-      clearCart: () => set({ lines: [] }),
+      clearCart: () => set({ lines: [], lastAddedEvent: null }),
 
       toggleCart: () => set((state) => ({ isOpen: !state.isOpen })),
       setCartOpen: (open) => set({ isOpen: open }),
+      dismissAddedEvent: () => set({ lastAddedEvent: null }),
 
       totalItems: () =>
         get().lines.reduce((sum, line) => sum + line.quantity, 0),
@@ -114,4 +134,3 @@ export const useCartStore = create<CartState>()(
     }
   )
 );
-

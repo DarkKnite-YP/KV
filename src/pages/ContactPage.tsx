@@ -308,9 +308,14 @@ export default function ContactPage() {
                   <Mail className="w-5 h-5 text-orchard-green flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="block text-charcoal">Email Communication</strong>
-                    <p className="text-xs text-charcoal/70 mt-0.5">
-                      care@kesarivan.in
-                    </p>
+                    <div className="text-xs text-charcoal/70 mt-1 space-y-1">
+                      <a href="mailto:care@kesarivan.in" className="block hover:text-orchard-green hover:underline">
+                        care@kesarivan.in
+                      </a>
+                      <a href="mailto:ourkesarivan@gmail.com" className="block hover:text-orchard-green hover:underline">
+                        ourkesarivan@gmail.com
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>

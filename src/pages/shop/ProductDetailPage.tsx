@@ -11,6 +11,7 @@ export default function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
+  const [justAdded, setJustAdded] = useState(false);
   const addItem = useCartStore((s) => s.addItem);
 
   const products = useOrchardStore((s) => s.products);
@@ -29,6 +30,8 @@ export default function ProductDetailPage() {
       image_url: null,
       stock_quantity: product.stock_quantity,
     }, quantity);
+    setJustAdded(true);
+    setTimeout(() => setJustAdded(false), 1500);
   }
 
   function handleBuyNow() {
@@ -206,9 +209,15 @@ export default function ProductDetailPage() {
                     onClick={handleAddToCart}
                     variant="primary"
                     size="lg"
-                    className="flex-1"
+                    className={`flex-1 transition-all ${justAdded ? 'bg-deep-forest ring-2 ring-dawn-gold/60' : ''}`}
                   >
-                    Add to Basket
+                    {justAdded ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Check className="w-4 h-4" /> Added to Basket
+                      </span>
+                    ) : (
+                      'Add to Basket'
+                    )}
                   </Button>
                   <Button
                     onClick={handleBuyNow}

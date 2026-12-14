@@ -31,7 +31,6 @@ export default function TreeDetailPage() {
     (t) => t.tree_id.toLowerCase() === (treeId || '').toLowerCase() || t.id === treeId
   );
 
-  const [plaquePreviewName, setPlaquePreviewName] = useState('');
   const [activePhotoIdx, setActivePhotoIdx] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
@@ -65,15 +64,13 @@ export default function TreeDetailPage() {
   const prevTree = currentIdx > 0 ? trees[currentIdx - 1] : null;
   const nextTree = currentIdx >= 0 && currentIdx < trees.length - 1 ? trees[currentIdx + 1] : null;
 
-  const checkoutUrl = plaquePreviewName.trim()
-    ? `/adopt-a-tree/checkout?tree=${tree.tree_id}&plaque=${encodeURIComponent(plaquePreviewName.trim())}`
-    : `/adopt-a-tree/checkout?tree=${tree.tree_id}`;
+  const checkoutUrl = `/adopt-a-tree/checkout?tree=${tree.tree_id}`;
 
   const journeySteps = [
     {
       step: '01',
-      title: 'Personal Brass Plaque',
-      desc: `Within days of adopting, we tie an engraved brass tag with your family name onto Tree ${tree.tree_id} and send you a photo of your tree.`,
+      title: 'Dedicated Tree Allocation',
+      desc: `Upon adoption, Tree ${tree.tree_id} is linked exclusively to your family profile and you receive your official digital Adoption Certificate.`,
       icon: Tag,
     },
     {
@@ -120,7 +117,7 @@ export default function TreeDetailPage() {
       title: 'Are courier charges included in the adoption fee?',
       content: (
         <p>
-          The {formatPrice(fee)} seasonal fee covers caring for your tree all season, brass plaque tagging, weekly video dispatches, and guaranteed harvest allocation. Cushioned courier shipping is calculated transparently when harvest crates dispatch in summer.
+          The {formatPrice(fee)} seasonal fee covers caring for your tree all season, weekly orchard video dispatches, and guaranteed harvest allocation. Cushioned courier shipping is calculated transparently when harvest crates dispatch in summer.
         </p>
       ),
     },
@@ -253,7 +250,7 @@ export default function TreeDetailPage() {
               </div>
             </div>
 
-            {/* Right: Warm Adoption Story & Interactive Plaque Preview */}
+            {/* Right: Warm Adoption Story & Allocation Details */}
             <div className="lg:col-span-6 space-y-6">
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2 text-xs font-body font-semibold uppercase tracking-[0.2em] text-dawn-gold">
@@ -300,7 +297,7 @@ export default function TreeDetailPage() {
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-orchard-green mt-0.5 flex-shrink-0" />
                     <span>
-                      <strong>Engraved brass plaque</strong> bearing your family name hung directly on the tree’s branch.
+                      <strong>Official Digital Certificate</strong> linking Tree {tree.tree_id} exclusively to your family profile.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">
@@ -316,42 +313,6 @@ export default function TreeDetailPage() {
                     </span>
                   </li>
                 </ul>
-
-                {/* Interactive Plaque Preview (Personal Touch!) */}
-                {isAvailable && (
-                  <div className="pt-3 border-t border-charcoal/10 space-y-3">
-                    <label
-                      htmlFor="plaque-preview"
-                      className="block font-body text-xs font-semibold text-charcoal"
-                    >
-                      Preview Your Custom Tree Plaque Name (Optional)
-                    </label>
-                    <input
-                      id="plaque-preview"
-                      type="text"
-                      maxLength={32}
-                      value={plaquePreviewName}
-                      onChange={(e) => setPlaquePreviewName(e.target.value)}
-                      placeholder="E.g. The Patel Family / Aarav's Tree"
-                      className="w-full px-3.5 py-2.5 text-sm font-body rounded-soft border border-charcoal/20 bg-mango-cream/30 focus:outline-none focus:border-orchard-green"
-                    />
-
-                    {/* Visual Brass Plaque Mockup */}
-                    <div className="bg-gradient-to-br from-[#D4AF37] via-[#F0D37A] to-[#B68B22] text-deep-forest rounded-soft px-4 py-3 shadow-inner border border-amber-900/20 flex items-center justify-between">
-                      <div>
-                        <span className="block font-body text-[9px] uppercase tracking-[0.22em] opacity-75 font-bold">
-                          Kesari Van · {pricingConfig.season}
-                        </span>
-                        <span className="font-display text-lg font-bold tracking-wide">
-                          {plaquePreviewName.trim() || 'Your Family Name Here'}
-                        </span>
-                      </div>
-                      <span className="font-mono text-xs font-bold bg-deep-forest/15 px-2.5 py-1 rounded">
-                        {tree.tree_id}
-                      </span>
-                    </div>
-                  </div>
-                )}
 
                 {/* Primary CTA */}
                 <div className="pt-2 space-y-2.5">

@@ -215,7 +215,7 @@ export default function AdoptPage() {
               Select Your Mango Tree
             </h2>
             <p className="font-body text-sm text-charcoal/70 mt-2">
-              Tap any tree to view its full orchard profile, plaque preview, and seasonal journey.{' '}
+              Tap any tree to view its full orchard profile, harvest guarantee, and seasonal journey.{' '}
               <span className="font-bold text-orchard-green">{availableCount} trees currently available</span>.
             </p>
 
@@ -494,10 +494,10 @@ export default function AdoptPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-content mx-auto">
           <div className="p-6 bg-mango-cream/40 rounded-soft border border-charcoal/5 space-y-2">
-            <span className="text-3xl">🏷️</span>
-            <h4 className="font-display text-xl text-charcoal">Physical Tree Plaque</h4>
+            <span className="text-3xl">🌳</span>
+            <h4 className="font-display text-xl text-charcoal">Dedicated Tree Number</h4>
             <p className="font-body text-xs text-charcoal/70 leading-relaxed">
-              Your name and Tree ID permanently hung on the tree's branch for the duration of the {pricingConfig.season}.
+              Your specific numbered tree (KV-001 to KV-100) is exclusively linked to your account for {pricingConfig.season}.
             </p>
           </div>
           <div className="p-6 bg-mango-cream/40 rounded-soft border border-charcoal/5 space-y-2">

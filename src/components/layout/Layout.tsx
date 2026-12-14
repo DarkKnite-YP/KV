@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { ScrollToTop } from './ScrollToTop';
+import { CartToast } from '../shop/CartToast';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../stores/authStore';
 import { useCartStore } from '../../stores/cartStore';
@@ -73,6 +74,7 @@ export function Layout() {
       <main className="flex-1">
         <Outlet />
       </main>
+      {!isAdmin && <CartToast />}
       {!isAdmin && <Footer />}
     </div>
   );

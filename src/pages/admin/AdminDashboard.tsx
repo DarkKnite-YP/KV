@@ -2208,7 +2208,7 @@ export default function AdminDashboard() {
               <div className="space-y-1.5 pt-2 border-t border-charcoal/10">
                 <p><strong>Adoption Season:</strong> {pricingConfig.season}</p>
                 <p><strong>Guaranteed Harvest:</strong> {pricingConfig.min_guarantee_kg} kg minimum Gir Kesar</p>
-                <p><strong>Plaque Status:</strong> Tagged on row</p>
+                <p><strong>Allocation Status:</strong> Assigned in 2027 Registry</p>
               </div>
             </div>
 
@@ -2768,7 +2768,7 @@ export default function AdminDashboard() {
                       cover_image_alt: null,
                       category: cat,
                       tags: ['orchard', 'kesar', 'farming'],
-                      season: 'Season 2025',
+                      season: 'Season 2027',
                       author_name: 'Kesari Van Team',
                       published_at: new Date().toISOString(),
                       reading_time_min: readTime,

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Section, Container, Button, EmptyState } from '../../components/ui';
 import { SEO } from '../../components/ui/SEO';
 import { useCartStore } from '../../stores/cartStore';
@@ -13,6 +14,7 @@ export default function CartPage() {
 
   const [pincode, setPincode] = useState('');
   const [pinStatus, setPinStatus] = useState<'idle' | 'serviceable' | 'unserviceable'>('idle');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   function checkPincode() {
     if (!isValidPincode(pincode)) {
@@ -62,7 +64,7 @@ export default function CartPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start max-w-content mx-auto">
             {/* Cart Lines Left */}
             <div className="lg:col-span-7 space-y-4">
-              <div className="bg-white rounded-softer shadow-card border border-charcoal/10 divide-y divide-charcoal/10 overflow-hidden">
+              <div className="bg-white rounded-softer shadow-card border border-charcoal/10 divide-y divide-charcoal/10 overflow-visible">
                 {lines.map((line) => (
                   <div key={line.product.id} className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -108,13 +110,58 @@ export default function CartPage() {
                         {formatPrice(line.product.price * line.quantity)}
                       </div>
 
-                      <button
-                        onClick={() => removeItem(line.product.id)}
-                        className="text-charcoal/40 hover:text-red-600 transition-colors p-1"
-                        aria-label="Remove item"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="relative flex items-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmDeleteId((curr) =>
+                              curr === line.product.id ? null : line.product.id
+                            )
+                          }
+                          className={`transition-colors p-1.5 rounded-full ${
+                            confirmDeleteId === line.product.id
+                              ? 'bg-red-50 text-red-600'
+                              : 'text-charcoal/40 hover:text-red-600 hover:bg-red-50/60'
+                          }`}
+                          aria-label="Remove item"
+                          title="Remove from basket"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+
+                        <AnimatePresence>
+                          {confirmDeleteId === line.product.id && (
+                            <motion.div
+                              initial={{ opacity: 0, scale: 0.97, x: 6 }}
+                              animate={{ opacity: 1, scale: 1, x: 0 }}
+                              exit={{ opacity: 0, scale: 0.97, x: 6 }}
+                              transition={{ duration: 0.16, ease: 'easeOut' }}
+                              className="absolute right-0 bottom-full mb-2 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:right-full sm:mr-2 sm:mb-0 z-30 bg-white border border-red-200 shadow-elevated rounded-soft p-2.5 flex items-center gap-2 whitespace-nowrap"
+                            >
+                              <span className="font-body text-xs font-medium text-charcoal">
+                                Remove?
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  removeItem(line.product.id);
+                                  setConfirmDeleteId(null);
+                                }}
+                                className="px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-body font-semibold transition-colors"
+                              >
+                                Yes, Remove
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteId(null)}
+                                className="px-2 py-1 rounded bg-charcoal/10 hover:bg-charcoal/15 text-charcoal text-[11px] font-body font-medium transition-colors"
+                              >
+                                Cancel
+                              </button>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     </div>
                   </div>
                 ))}

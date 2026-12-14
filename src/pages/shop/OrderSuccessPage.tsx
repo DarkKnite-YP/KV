@@ -7,7 +7,7 @@ import { CheckCircle2, Package, Truck, ArrowRight, Home } from 'lucide-react';
 
 export default function OrderSuccessPage() {
   const [searchParams] = useSearchParams();
-  const orderId = searchParams.get('orderId') || 'KV-202505-XXXX';
+  const orderId = searchParams.get('orderId') || 'KV-202705-XXXX';
   const totalParam = searchParams.get('total');
   const total = totalParam ? parseInt(totalParam, 10) : 265000;
 

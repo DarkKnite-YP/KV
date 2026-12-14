@@ -279,7 +279,7 @@ export const useOrchardStore = create<OrchardState>()(
       pricingConfig: {
         name: 'Primary Tree Adoption Package',
         price: 649900, // ₹6,499 in paise
-        season: '2025',
+        season: '2027',
         min_guarantee_kg: 25,
         excess_yield_policy: 'All sound surplus yield produced by the adopted tree belongs to the adopter.',
         shipping_policy_text: 'Courier delivery charges are billed separately prior to dispatch based on actual harvest weight and destination PIN code.',
@@ -1322,7 +1322,7 @@ export const useOrchardStore = create<OrchardState>()(
       },
     }),
     {
-      name: 'kesari-van-orchard-state-v7',
+      name: 'kesari-van-orchard-state-v8',
       partialize: (state) => ({
         products: state.products,
         trees: state.trees,

@@ -85,7 +85,7 @@ export const MOCK_TREES: Tree[] = Array.from({ length: 100 }, (_, i) => {
     location_description: `${block} · Row ${Math.floor(i / 10) + 1}`,
     photo_url: `/images/trees/tree-${(i % 8) + 1}.jpg`,
     status: 'available' as const,
-    season: '2025',
+    season: '2027',
     adoption_fee: 649900, // ₹6,499
     min_guarantee_kg: 25,
     sort_order: i + 1,

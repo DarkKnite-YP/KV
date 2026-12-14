@@ -159,7 +159,7 @@ export default function AccountPage() {
               </div>
 
               <div className="flex justify-between items-center pt-2">
-                <span className="text-xs font-body text-charcoal/50">Orchard monitored · Season 2025</span>
+                <span className="text-xs font-body text-charcoal/50">Orchard monitored · Season 2027</span>
                 <Link to={`/account/adoptions/${adoptedTree.tree_id}`} className="text-xs font-semibold text-orchard-green hover:underline">
                   View Tree Story →
                 </Link>

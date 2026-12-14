@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Menu, X, ShoppingBag, User, ShieldCheck } from 'lucide-react';
 import { NAV_ITEMS } from '../../lib/constants';
 import { useCartStore } from '../../stores/cartStore';
@@ -15,6 +16,7 @@ export function Header() {
 
   const location = useLocation();
   const totalItems = useCartStore((s) => s.totalItems());
+  const lastAddedEvent = useCartStore((s) => s.lastAddedEvent);
   const { user, profile, isAdmin } = useAuthStore();
 
   // Close mobile menu on route change
@@ -101,18 +103,35 @@ export function Header() {
                 </button>
               )}
 
-              {/* Cart */}
+              {/* Cart with animated bounce/pulse on add */}
               <Link
                 to="/cart"
                 className={`relative p-2 rounded-full hover:bg-black/5 transition-colors ${textColor}`}
                 aria-label={`Cart (${totalItems} items)`}
               >
-                <ShoppingBag className="w-5 h-5" />
-                {totalItems > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 bg-dawn-gold text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full animate-fade-in">
-                    {totalItems > 9 ? '9+' : totalItems}
-                  </span>
-                )}
+                <motion.span
+                  key={lastAddedEvent?.timestamp || 'idle'}
+                  initial={lastAddedEvent ? { scale: 1 } : false}
+                  animate={lastAddedEvent ? { scale: [1, 1.32, 0.92, 1.08, 1], rotate: [0, -10, 10, -4, 0] } : undefined}
+                  transition={{ duration: 0.45, ease: 'easeOut' }}
+                  className="inline-flex"
+                >
+                  <ShoppingBag className="w-5 h-5" />
+                </motion.span>
+                <AnimatePresence>
+                  {totalItems > 0 && (
+                    <motion.span
+                      key={totalItems}
+                      initial={{ scale: 0.65, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0.65, opacity: 0 }}
+                      transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+                      className="absolute -top-0.5 -right-0.5 bg-dawn-gold text-deep-forest text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-sm"
+                    >
+                      {totalItems > 9 ? '9+' : totalItems}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </Link>
 
               {/* Mobile Menu Toggle */}
