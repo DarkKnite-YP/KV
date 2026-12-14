@@ -34,7 +34,7 @@ export default function AccountAdoptionDetailPage() {
 
   return (
     <>
-      <SEO title={`Tree ${tree.tree_id} Certificate`} description="Adoption status, certificate, and harvest updates." noIndex />
+      <SEO title={`Tree ${tree.tree_id} Adoption`} description="Adoption status and harvest updates for your Gir Kesar tree." noIndex />
 
       <AccountLayout title={`Tree ${tree.tree_id}`} subtitle="Your adopted Gir Kesar tree at Kesari Van, Surat.">
         <div className="mb-4">
@@ -44,7 +44,7 @@ export default function AccountAdoptionDetailPage() {
         </div>
 
         <div className="space-y-6">
-          {/* Certificate Card */}
+          {/* Adoption Summary Card */}
           <div className="bg-white p-8 md:p-10 rounded-softer shadow-card border-2 border-dawn-gold/40 text-center space-y-4 relative overflow-hidden animate-fade-in">
             <div className="flex justify-center">
               <BrandLogo variant="secondary" tone="dark" />
@@ -53,13 +53,13 @@ export default function AccountAdoptionDetailPage() {
               <Award className="w-6 h-6" />
             </div>
             <p className="font-body text-xs uppercase tracking-widest text-dawn-gold font-semibold">
-              Official Certificate of Adoption
+              Seasonal Tree Adoption Summary
             </p>
             <h3 className="font-display text-3xl md:text-4xl text-charcoal">
               Tree {tree.tree_id}
             </h3>
             <p className="font-body text-sm text-charcoal/70 max-w-md mx-auto leading-relaxed">
-              This certificate confirms that Tree <strong>{tree.tree_id}</strong> ({tree.variety}, {tree.location_description}) at Kesari Van Orchard in Kamrej, Surat is adopted for <strong>Season {tree.season}</strong>.
+              Tree <strong>{tree.tree_id}</strong> ({tree.variety}, {tree.location_description}) at Kesari Van Orchard in Kamrej, Surat is assigned to your account for <strong>Season {tree.season}</strong>.
             </p>
             <div className="pt-2 text-xs font-body text-charcoal/50">
               Guaranteed Minimum Harvest: {tree.min_guarantee_kg} kg · Eligible Surplus Included

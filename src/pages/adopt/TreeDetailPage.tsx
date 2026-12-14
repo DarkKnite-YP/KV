@@ -70,7 +70,7 @@ export default function TreeDetailPage() {
     {
       step: '01',
       title: 'Dedicated Tree Allocation',
-      desc: `Upon adoption, Tree ${tree.tree_id} is linked exclusively to your family profile and you receive your official digital Adoption Certificate.`,
+      desc: `Upon adoption, Tree ${tree.tree_id} is reserved exclusively for your family throughout the 2027 harvest season.`,
       icon: Tag,
     },
     {
@@ -297,7 +297,7 @@ export default function TreeDetailPage() {
                   <li className="flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 text-orchard-green mt-0.5 flex-shrink-0" />
                     <span>
-                      <strong>Official Digital Certificate</strong> linking Tree {tree.tree_id} exclusively to your family profile.
+                      <strong>Dedicated Numbered Tree:</strong> Tree {tree.tree_id} in our Surat grove reserved exclusively for your season.
                     </span>
                   </li>
                   <li className="flex items-start gap-2.5">

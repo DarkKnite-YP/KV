@@ -17,8 +17,8 @@ export default function HowItWorksPage() {
     },
     {
       num: '03',
-      title: 'Tree Assignment & Certificate',
-      desc: 'Your selected Tree ID is officially linked to your account in our Surat orchard registry, and we issue your digital Adoption Certificate.',
+      title: 'Tree Assignment in Registry',
+      desc: 'Your selected Tree ID is officially assigned to your account in our Surat orchard registry for the full harvest season.',
     },
     {
       num: '04',

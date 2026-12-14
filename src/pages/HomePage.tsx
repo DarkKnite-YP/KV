@@ -239,7 +239,7 @@ export default function HomePage() {
               <ul className="space-y-3 font-body text-sm text-charcoal/70">
                 <li className="flex items-start gap-2">
                   <span className="text-dawn-gold font-bold">✓</span>
-                  <span>Personal Tree ID tag (KV-001 to KV-100) and adoption certificate.</span>
+                  <span>Your own dedicated numbered tree (KV-001 to KV-100) in our Surat grove.</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <span className="text-dawn-gold font-bold">✓</span>

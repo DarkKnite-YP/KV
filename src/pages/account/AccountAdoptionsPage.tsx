@@ -57,7 +57,7 @@ export default function AccountAdoptionsPage() {
 
                 <div className="pt-2 flex justify-end gap-3">
                   <Button href={`/account/adoptions/${item.tree_id}`} variant="primary" size="sm">
-                    View Tree Story & Certificate <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                    View Tree Details & Updates <ArrowRight className="w-3.5 h-3.5 ml-1" />
                   </Button>
                 </div>
               </div>
