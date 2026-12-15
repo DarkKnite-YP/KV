@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { Layout } from './components/layout';
 import { PageLoading } from './components/ui';
+import { isAdminDomain } from './lib/domain';
 
 // ─── Lazy-loaded pages ───
 
@@ -59,7 +60,36 @@ const AdminGuard = lazy(() => import('./components/admin/AdminGuard'));
 // 404
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
-const router = createBrowserRouter([
+const router = isAdminDomain()
+  ? createBrowserRouter([
+      {
+        path: '/',
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: (
+              <Suspense fallback={<PageLoading />}>
+                <AdminGuard>
+                  <AdminDashboard />
+                </AdminGuard>
+              </Suspense>
+            ),
+          },
+          {
+            path: '*',
+            element: (
+              <Suspense fallback={<PageLoading />}>
+                <AdminGuard>
+                  <AdminDashboard />
+                </AdminGuard>
+              </Suspense>
+            ),
+          },
+        ],
+      },
+    ])
+  : createBrowserRouter([
   {
     path: '/',
     element: <Layout />,

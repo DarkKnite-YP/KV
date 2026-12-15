@@ -1,4 +1,6 @@
 import { Helmet } from 'react-helmet-async';
+import { useLocation } from 'react-router-dom';
+import { isAdminDomain, PRIMARY_ORIGIN } from '../../lib/domain';
 
 interface SEOProps {
   title: string;
@@ -7,6 +9,8 @@ interface SEOProps {
   url?: string;
   type?: string;
   noIndex?: boolean;
+  keywords?: string;
+  jsonLd?: Record<string, any> | Record<string, any>[];
 }
 
 export function SEO({
@@ -16,7 +20,16 @@ export function SEO({
   url,
   type = 'website',
   noIndex = false,
+  keywords,
+  jsonLd,
 }: SEOProps) {
+  const { pathname } = useLocation();
+  const shouldNoIndex = noIndex || isAdminDomain();
+
+  const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
+  const canonicalUrl = url || `${PRIMARY_ORIGIN}${normalizedPath}`;
+  const ogImage = image || `${PRIMARY_ORIGIN}/kesari-tree-gold.png`;
+
   let fullTitle: string;
 
   if (
@@ -61,22 +74,36 @@ export function SEO({
     <Helmet>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
+      {keywords && <meta name="keywords" content={keywords} />}
+      <meta
+        name="robots"
+        content={
+          shouldNoIndex
+            ? 'noindex, nofollow'
+            : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        }
+      />
+      {!shouldNoIndex && <link rel="canonical" href={canonicalUrl} />}
 
       {/* Open Graph */}
+      <meta property="og:site_name" content="Kesari Van" />
+      <meta property="og:locale" content="en_IN" />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:type" content={type} />
-      {url && <meta property="og:url" content={url} />}
-      {image && <meta property="og:image" content={image} />}
+      <meta property="og:url" content={canonicalUrl} />
+      <meta property="og:image" content={ogImage} />
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
-      {image && <meta name="twitter:image" content={image} />}
+      <meta name="twitter:image" content={ogImage} />
 
-      {/* No Index */}
-      {noIndex && <meta name="robots" content="noindex, nofollow" />}
+      {/* Structured Data */}
+      {jsonLd && (
+        <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+      )}
     </Helmet>
   );
 }

@@ -9,10 +9,11 @@ import { useAuthStore } from '../../stores/authStore';
 import { useCartStore } from '../../stores/cartStore';
 import { useOrchardStore } from '../../stores/orchardStore';
 import { syncFromSupabase, isRealSupabaseConfigured } from '../../lib/supabaseService';
+import { isAdminDomain } from '../../lib/domain';
 
 export function Layout() {
   const location = useLocation();
-  const isAdmin = location.pathname.startsWith('/admin');
+  const isAdmin = location.pathname.startsWith('/admin') || isAdminDomain();
   const { setUser, setSession, setProfile } = useAuthStore();
 
   useEffect(() => {

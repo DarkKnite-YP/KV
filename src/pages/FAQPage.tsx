@@ -28,6 +28,18 @@ export default function FAQPage() {
       <SEO
         title="Frequently Asked Questions (FAQ) — Kesari Van"
         description="Find answers to common questions about Gir Kesar mangoes, shipping regions, tree adoption guarantee, payments, and visiting Kesari Van in Surat."
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: MOCK_FAQ_ITEMS.map((item) => ({
+            '@type': 'Question',
+            name: item.question,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.answer,
+            },
+          })),
+        }}
       />
 
       {/* Hero */}

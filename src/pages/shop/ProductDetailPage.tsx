@@ -89,6 +89,21 @@ export default function ProductDetailPage() {
       <SEO
         title={`${product.name} — ${product.weight_kg ? `${product.weight_kg}kg Box` : `${product.mango_count} Mangoes`}`}
         description={product.short_description || product.description}
+        type="product"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          description: product.short_description || product.description,
+          brand: { '@type': 'Brand', name: 'Kesari Van' },
+          offers: {
+            '@type': 'Offer',
+            priceCurrency: 'INR',
+            price: (product.price / 100).toFixed(2),
+            availability: product.stock_quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            url: `https://kesarivan.in/shop/${product.slug}`,
+          },
+        }}
       />
 
       <div className="pt-24 pb-16 bg-mango-cream">

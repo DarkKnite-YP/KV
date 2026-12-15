@@ -4,6 +4,7 @@ import { ShieldAlert, ShieldCheck, Lock, KeyRound, ArrowLeft, LogOut, Loader2, E
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../lib/supabase';
 import { Button, Input, Badge, BrandLogo } from '../ui';
+import { getStorefrontUrl } from '../../lib/domain';
 
 interface AdminGuardProps {
   children: React.ReactNode;
@@ -138,9 +139,9 @@ export default function AdminGuard({ children }: AdminGuardProps) {
     return (
       <div className="min-h-screen bg-mango-cream flex items-center justify-center p-4 md:p-8">
         <div className="bg-white rounded-softer shadow-card border border-charcoal/10 max-w-md w-full p-8 md:p-10 space-y-6 text-center animate-fade-in">
-          <Link to="/" className="inline-block hover:opacity-90 transition-opacity">
+          <a href={getStorefrontUrl('/')} className="inline-block hover:opacity-90 transition-opacity">
             <BrandLogo variant="secondary" tone="dark" />
-          </Link>
+          </a>
 
           <div className="space-y-2">
             <Badge variant="gold">Restricted Access</Badge>
@@ -248,12 +249,12 @@ export default function AdminGuard({ children }: AdminGuardProps) {
           </form>
 
           <div className="pt-2">
-            <Link
-              to="/"
+            <a
+              href={getStorefrontUrl('/')}
               className="inline-flex items-center gap-1.5 text-xs font-body text-charcoal/60 hover:text-charcoal transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Return to Kesari Van Website
-            </Link>
+            </a>
           </div>
         </div>
       </div>
@@ -348,9 +349,9 @@ export default function AdminGuard({ children }: AdminGuardProps) {
           </form>
 
           <div className="pt-2 flex items-center justify-between text-xs font-body text-charcoal/50">
-            <Link to="/" className="hover:text-charcoal flex items-center gap-1">
+            <a href={getStorefrontUrl('/')} className="hover:text-charcoal flex items-center gap-1">
               <ArrowLeft className="w-3 h-3" /> Home
-            </Link>
+            </a>
             <button onClick={() => signOut()} className="hover:text-red-600 flex items-center gap-1">
               <LogOut className="w-3 h-3" /> Sign Out
             </button>

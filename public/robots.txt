@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /account
+Disallow: /cart
+Disallow: /checkout
+Disallow: /adopt-a-tree/checkout
+Disallow: /order-success
+Disallow: /adoption-success
+
+Sitemap: https://kesarivan.in/sitemap.xml

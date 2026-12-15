@@ -34,6 +34,21 @@ export default function JournalArticlePage() {
       <SEO
         title={article.title}
         description={article.excerpt || article.title}
+        type="article"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: article.title,
+          description: article.excerpt || article.title,
+          datePublished: article.published_at || article.created_at,
+          author: { '@type': 'Organization', name: 'Kesari Van' },
+          publisher: {
+            '@type': 'Organization',
+            name: 'Kesari Van',
+            logo: { '@type': 'ImageObject', url: 'https://kesarivan.in/kesari-tree-gold.png' },
+          },
+          mainEntityOfPage: `https://kesarivan.in/journal/${article.slug}`,
+        }}
       />
 
       <article className="pt-24 pb-20 bg-mango-cream">

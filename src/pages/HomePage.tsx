@@ -17,7 +17,16 @@ export default function HomePage() {
     <>
       <SEO
         title="Kesari Van Mangoes"
-        description="Welcome to Kesari Van, an authentic mango orchard in Umbhel, Kamrej, Surat. Experience real Gir Kesar mangoes, tree adoption, and sustainable orchard care."
+        description="Welcome to Kesari Van, an authentic Gir Kesar mango orchard in Umbhel, Kamrej, Surat. Shop farm-fresh mango boxes, adopt a mango tree for Season 2027, and visit our orchard."
+        keywords="Gir Kesar mangoes, buy Gir Kesar online, Surat mango orchard, adopt a mango tree, Kesari Van, farm fresh Kesar mangoes Gujarat"
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'Kesari Van',
+          url: 'https://kesarivan.in',
+          description:
+            'Authentic Gir Kesar mangoes grown in Umbhel, Kamrej, Surat, Gujarat. Shop seasonal mango boxes or adopt a mango tree.',
+        }}
       />
 
       {/* 1. Hero Section (APPROVED & LOCKED) */}

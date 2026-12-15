@@ -10,6 +10,7 @@ import {
   type PackagingItem,
 } from '../../stores/orchardStore';
 import { formatPrice, formatDate, formatDateShort, getTreePhotos } from '../../lib/utils';
+import { getStorefrontUrl } from '../../lib/domain';
 import { compressImage } from '../../lib/imageCompression';
 import {
   LayoutDashboard,
@@ -462,10 +463,10 @@ export default function AdminDashboard() {
       <div className="min-h-screen bg-mango-cream flex flex-col md:flex-row print:hidden">
         {/* Mobile Header (Brand Mark tier for compact mobile bar) */}
         <div className="md:hidden bg-deep-forest text-white px-4 py-2.5 flex items-center justify-between shadow-md">
-          <Link to="/" className="flex items-center gap-2.5" aria-label="Kesari Van Home">
+          <a href={getStorefrontUrl('/')} className="flex items-center gap-2.5" aria-label="Kesari Van Home">
             <BrandLogo variant="mark" tone="light" className="w-8 h-8" />
             <span className="font-display text-lg tracking-wider uppercase text-mango-cream">Kesari Van</span>
-          </Link>
+          </a>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="p-1.5 text-white/80 hover:text-white rounded hover:bg-white/10"
@@ -483,9 +484,9 @@ export default function AdminDashboard() {
         >
           <div className="flex items-center justify-between">
             <div>
-              <Link to="/" className="block hover:opacity-95 transition-opacity" aria-label="Kesari Van Home">
+              <a href={getStorefrontUrl('/')} className="block hover:opacity-95 transition-opacity" aria-label="Kesari Van Home">
                 <BrandLogo variant="primary" tone="light" showTagline={false} />
-              </Link>
+              </a>
               <span className="font-body text-[10px] text-dawn-gold tracking-widest uppercase block font-semibold mt-1.5">
                 Central Orchard Ops
               </span>
@@ -625,12 +626,12 @@ export default function AdminDashboard() {
             >
               <Lock className="w-3.5 h-3.5" /> Lock Console
             </button>
-            <Link
-              to="/"
+            <a
+              href={getStorefrontUrl('/')}
               className="flex items-center gap-2 px-3 py-2 text-white/70 hover:text-white hover:bg-white/5 rounded-soft transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Return to Website
-            </Link>
+            </a>
           </div>
         </aside>
 
