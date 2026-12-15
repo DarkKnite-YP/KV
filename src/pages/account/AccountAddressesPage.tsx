@@ -3,6 +3,7 @@ import { AccountLayout } from '../../components/account/AccountLayout';
 import { SEO } from '../../components/ui/SEO';
 import { Button, Input, Select, Badge } from '../../components/ui';
 import { SERVICEABLE_STATES } from '../../lib/constants';
+import { syncUserPhoneIfMissing } from '../../lib/supabaseService';
 import { MapPin, Plus, Trash2 } from 'lucide-react';
 
 export default function AccountAddressesPage() {
@@ -35,6 +36,7 @@ export default function AccountAddressesPage() {
         isDefault: false,
       },
     ]);
+    void syncUserPhoneIfMissing(newAddr.phone);
     setShowAddForm(false);
     setNewAddr({ name: '', phone: '', line1: '', city: '', state: 'Gujarat', pincode: '' });
   }

@@ -54,7 +54,7 @@ export function AuthModal({
         });
         if (error) throw error;
         setInfoMessage(
-          `Password reset link sent to ${email.trim()}. Please check your inbox and spam folder.`
+          `If an account is registered for ${email.trim()}, a password reset link has been sent to your inbox (and spam folder). Note: Unregistered emails do not receive reset links.`
         );
       } catch (err: any) {
         setErrorMessage(err.message || 'Unable to send reset email.');

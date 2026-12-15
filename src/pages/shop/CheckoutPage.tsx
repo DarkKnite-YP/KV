@@ -8,7 +8,7 @@ import { useCartStore } from '../../stores/cartStore';
 import { useAuthStore } from '../../stores/authStore';
 import { useOrchardStore } from '../../stores/orchardStore';
 import { supabase } from '../../lib/supabase';
-import { isRealSupabaseConfigured } from '../../lib/supabaseService';
+import { isRealSupabaseConfigured, syncUserPhoneIfMissing } from '../../lib/supabaseService';
 import { formatPrice, generateOrderNumber, isValidMobile, isValidPincode } from '../../lib/utils';
 import { SERVICEABLE_STATES } from '../../lib/constants';
 import { Lock, ShieldCheck, ArrowRight, Truck, User } from 'lucide-react';
@@ -39,7 +39,7 @@ export default function CheckoutPage() {
         ...prev,
         email: prev.email || user.email || '',
         fullName: prev.fullName || (profile ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim() : ''),
-        phone: prev.phone || profile?.phone || '',
+        phone: prev.phone || profile?.phone || user.user_metadata?.phone || '',
       }));
     }
   }, [user, profile]);
@@ -203,7 +203,8 @@ export default function CheckoutPage() {
         }
       }
 
-      // Clear cart
+      // Clear cart and persist phone number if missing (e.g. Google Sign-In users)
+      void syncUserPhoneIfMissing(formData.phone);
       clearCart();
       setIsProcessing(false);
 

@@ -8,7 +8,7 @@ import { useAuthStore } from '../stores/authStore';
 import { useOrchardStore } from '../stores/orchardStore';
 import { AuthModal } from '../components/auth/AuthModal';
 import { supabase } from '../lib/supabase';
-import { isRealSupabaseConfigured } from '../lib/supabaseService';
+import { isRealSupabaseConfigured, syncUserPhoneIfMissing } from '../lib/supabaseService';
 
 export default function ContactPage() {
   const { user, profile } = useAuthStore();
@@ -103,6 +103,7 @@ export default function ContactPage() {
         is_read: false,
       });
 
+      void syncUserPhoneIfMissing(formData.phone);
       setRefNumber(generatedRef);
     } catch (err: any) {
       console.error('Error submitting enquiry:', err);

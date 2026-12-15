@@ -92,7 +92,7 @@ export default function ResetPasswordPage() {
         redirectTo: `${window.location.origin}/reset-password`,
       });
       if (error) throw error;
-      setResendInfo(`Password reset link sent to ${resendEmail.trim()}. Check your inbox and spam folder.`);
+      setResendInfo(`If an account is registered for ${resendEmail.trim()}, a password reset link has been sent to your inbox and spam folder. Unregistered emails will not receive a reset email.`);
     } catch (err: any) {
       setErrorMsg(err.message || 'Failed to send reset link.');
     } finally {

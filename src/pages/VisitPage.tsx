@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Hero, Section, SectionHeading, Button, Input, Textarea, Badge } from '../components/ui';
 import { SEO } from '../components/ui/SEO';
 import { BRAND, BRAND_PHRASES } from '../lib/constants';
 import { isValidMobile } from '../lib/utils';
 import { useOrchardStore } from '../stores/orchardStore';
+import { useAuthStore } from '../stores/authStore';
 import { supabase } from '../lib/supabase';
-import { isRealSupabaseConfigured } from '../lib/supabaseService';
+import { isRealSupabaseConfigured, syncUserPhoneIfMissing } from '../lib/supabaseService';
 import { MapPin, CheckCircle2, ShieldAlert, ExternalLink } from 'lucide-react';
 
 export default function VisitPage() {
@@ -22,6 +23,21 @@ export default function VisitPage() {
   const [errorMsg, setErrorMsg] = useState('');
 
   const addVisitRequest = useOrchardStore((s) => s.addVisitRequest);
+  const { user, profile } = useAuthStore();
+
+  useEffect(() => {
+    if (user) {
+      const fullName = profile
+        ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim()
+        : (user.user_metadata?.full_name || '');
+      setFormData((prev) => ({
+        ...prev,
+        name: prev.name || fullName,
+        email: prev.email || user.email || '',
+        phone: prev.phone || profile?.phone || user.user_metadata?.phone || '',
+      }));
+    }
+  }, [user, profile]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,23 +65,24 @@ export default function VisitPage() {
       message: formData.message || null,
     });
 
-    // Sync to Supabase Cloud
-    if (isRealSupabaseConfigured()) {
-      (supabase.from('visit_requests') as any).insert({
-        request_number: refNum,
-        name: formData.name,
-        phone: formData.phone,
-        email: formData.email || null,
-        preferred_date: formData.date,
-        number_of_visitors: parseInt(formData.visitors, 10) || 2,
-        message: formData.message || null,
-        status: 'pending',
-      }).then(({ error }: any) => {
-        if (error) console.warn('Supabase visit request error:', error);
-      });
-    }
+      // Sync to Supabase Cloud
+      if (isRealSupabaseConfigured()) {
+        (supabase.from('visit_requests') as any).insert({
+          request_number: refNum,
+          name: formData.name,
+          phone: formData.phone,
+          email: formData.email || null,
+          preferred_date: formData.date,
+          number_of_visitors: parseInt(formData.visitors, 10) || 2,
+          message: formData.message || null,
+          status: 'pending',
+        }).then(({ error }: any) => {
+          if (error) console.warn('Supabase visit request error:', error);
+        });
+      }
 
-    setSubmittedRef(refNum);
+      void syncUserPhoneIfMissing(formData.phone);
+      setSubmittedRef(refNum);
   }
 
   return (

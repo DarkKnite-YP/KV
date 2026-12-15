@@ -40,7 +40,7 @@ export default function AdminGuard({ children }: AdminGuardProps) {
         if (error) {
           setLoginError(error.message);
         } else {
-          setResetInfo(`Password reset link sent to ${adminEmail.trim()}. Check your inbox.`);
+          setResetInfo(`If an account is registered for ${adminEmail.trim()}, a password reset link has been sent. Unregistered emails do not receive reset links.`);
         }
         return;
       }

@@ -7,7 +7,7 @@ import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuthStore } from '../../stores/authStore';
 import { useOrchardStore } from '../../stores/orchardStore';
 import { supabase } from '../../lib/supabase';
-import { isRealSupabaseConfigured } from '../../lib/supabaseService';
+import { isRealSupabaseConfigured, syncUserPhoneIfMissing } from '../../lib/supabaseService';
 import { formatPrice, isValidMobile, isValidPincode, getTreePhotos } from '../../lib/utils';
 import { SERVICEABLE_STATES } from '../../lib/constants';
 import { Lock, ShieldCheck, ArrowLeft, TreeDeciduous, User } from 'lucide-react';
@@ -41,7 +41,7 @@ export default function AdoptionCheckoutPage() {
         ...prev,
         email: prev.email || user.email || '',
         adopterName: prev.adopterName || (profile ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim() : ''),
-        phone: prev.phone || profile?.phone || '',
+        phone: prev.phone || profile?.phone || user.user_metadata?.phone || '',
       }));
     }
   }, [user, profile]);
@@ -80,7 +80,8 @@ export default function AdoptionCheckoutPage() {
     setTimeout(() => {
       const adoptionId = `ADOPT-${tree.tree_id}-2027`;
 
-      // 1. Update tree status in registry
+      // 1. Update tree status in registry & save phone if missing (e.g. Google Sign-In)
+      void syncUserPhoneIfMissing(formData.phone);
       adoptTree(tree.tree_id, {
         name: formData.adopterName,
         phone: formData.phone,

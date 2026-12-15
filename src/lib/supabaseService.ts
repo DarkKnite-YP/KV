@@ -14,6 +14,48 @@ export const isRealSupabaseConfigured = (): boolean => {
 };
 
 /**
+ * Updates a signed-in user's phone number in profile + auth metadata
+ * whenever they enter it on any site form (e.g. Google OAuth users with no phone yet).
+ */
+export async function syncUserPhoneIfMissing(
+  rawPhone?: string | null,
+  forceUpdate = false
+): Promise<void> {
+  const cleanPhone = (rawPhone || '').trim();
+  if (!cleanPhone) return;
+
+  const { user, profile, setProfile, setUser } = useAuthStore.getState();
+  if (!user) return;
+
+  const existingPhone = (profile?.phone || user.user_metadata?.phone || '').trim();
+  if (existingPhone && !forceUpdate) return;
+
+  const now = new Date().toISOString();
+
+  if (profile) {
+    setProfile({ ...profile, phone: cleanPhone, updated_at: now });
+  }
+  setUser({
+    ...user,
+    user_metadata: { ...(user.user_metadata || {}), phone: cleanPhone },
+  });
+
+  if (!isRealSupabaseConfigured()) return;
+
+  try {
+    await (supabase.from('profiles') as any)
+      .update({ phone: cleanPhone, updated_at: now })
+      .eq('id', user.id);
+
+    await supabase.auth.updateUser({
+      data: { phone: cleanPhone },
+    });
+  } catch (err) {
+    console.warn('Could not sync user phone number:', err);
+  }
+}
+
+/**
  * Pulls all live data from Supabase and hydrates the Zustand store
  */
 export async function syncFromSupabase(): Promise<{ success: boolean; message: string }> {

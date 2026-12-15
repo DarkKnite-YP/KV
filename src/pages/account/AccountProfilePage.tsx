@@ -6,7 +6,7 @@ import { useAuthStore } from '../../stores/authStore';
 import { supabase } from '../../lib/supabase';
 
 export default function AccountProfilePage() {
-  const { user, profile, setProfile } = useAuthStore();
+  const { user, profile, setProfile, setUser } = useAuthStore();
 
   const [formData, setFormData] = useState({
     firstName: profile?.first_name || user?.user_metadata?.first_name || '',
@@ -42,8 +42,19 @@ export default function AccountProfilePage() {
         phone: formData.phone,
       });
     }
+    if (user) {
+      setUser({
+        ...user,
+        user_metadata: {
+          ...(user.user_metadata || {}),
+          first_name: formData.firstName,
+          last_name: formData.lastName,
+          phone: formData.phone,
+        },
+      });
+    }
 
-    // 2. Persist to Supabase profiles table
+    // 2. Persist to Supabase profiles table & auth metadata
     if (user?.id) {
       try {
         await (supabase.from('profiles') as any).update({
@@ -52,6 +63,14 @@ export default function AccountProfilePage() {
           phone: formData.phone,
           updated_at: new Date().toISOString(),
         }).eq('id', user.id);
+
+        await supabase.auth.updateUser({
+          data: {
+            first_name: formData.firstName,
+            last_name: formData.lastName,
+            phone: formData.phone,
+          },
+        });
       } catch (err) {
         console.error('Error updating profile in Supabase:', err);
       }
