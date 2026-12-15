@@ -46,13 +46,22 @@ export function Layout() {
             dbProfile = data;
           }
 
+          const meta = session.user.user_metadata || {};
+          const fullNameStr = String(meta.full_name || meta.name || '').trim();
+          const nameParts = fullNameStr ? fullNameStr.split(/\s+/) : [];
+          const fallbackFirst = meta.first_name || meta.given_name || nameParts[0] || null;
+          const fallbackLast =
+            meta.last_name ||
+            meta.family_name ||
+            (nameParts.length > 1 ? nameParts.slice(1).join(' ') : null);
+
           setProfile({
             id: session.user.id,
-            first_name: dbProfile?.first_name ?? session.user.user_metadata?.first_name ?? null,
-            last_name: dbProfile?.last_name ?? session.user.user_metadata?.last_name ?? null,
+            first_name: dbProfile?.first_name ?? fallbackFirst,
+            last_name: dbProfile?.last_name ?? fallbackLast,
             email: dbProfile?.email ?? session.user.email ?? null,
-            phone: dbProfile?.phone ?? session.user.user_metadata?.phone ?? null,
-            avatar_url: dbProfile?.avatar_url ?? null,
+            phone: dbProfile?.phone ?? meta.phone ?? null,
+            avatar_url: dbProfile?.avatar_url ?? meta.avatar_url ?? meta.picture ?? null,
             role: dbProfile?.role === 'admin' ? 'admin' : 'customer',
             created_at: dbProfile?.created_at || session.user.created_at || new Date().toISOString(),
             updated_at: dbProfile?.updated_at || new Date().toISOString(),

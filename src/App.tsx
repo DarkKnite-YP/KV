@@ -56,6 +56,7 @@ const AccountVisitsPage = lazy(() => import('./pages/account/AccountVisitsPage')
 // Admin
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
 const AdminGuard = lazy(() => import('./components/admin/AdminGuard'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 
 // 404
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -73,6 +74,14 @@ const router = isAdminDomain()
                 <AdminGuard>
                   <AdminDashboard />
                 </AdminGuard>
+              </Suspense>
+            ),
+          },
+          {
+            path: 'reset-password',
+            element: (
+              <Suspense fallback={<PageLoading />}>
+                <ResetPasswordPage />
               </Suspense>
             ),
           },
@@ -353,6 +362,14 @@ const router = isAdminDomain()
         element: (
           <Suspense fallback={<PageLoading />}>
             <AccountVisitsPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'reset-password',
+        element: (
+          <Suspense fallback={<PageLoading />}>
+            <ResetPasswordPage />
           </Suspense>
         ),
       },

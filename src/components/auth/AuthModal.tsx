@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../stores/authStore';
 import { Button, Input, BrandLogo } from '../ui';
-import { X, Lock, Mail, User, ShieldCheck } from 'lucide-react';
+import { GoogleIcon } from './GoogleIcon';
+import { X } from 'lucide-react';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -17,7 +18,7 @@ export function AuthModal({
   defaultMode = 'login',
   onSuccess,
 }: AuthModalProps) {
-  const [mode, setMode] = useState<'login' | 'signup'>(defaultMode);
+  const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(defaultMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -40,6 +41,29 @@ export function AuthModal({
 
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
     const isRealSupabase = supabaseUrl && !supabaseUrl.includes('placeholder');
+
+    if (mode === 'forgot') {
+      if (!isRealSupabase) {
+        setErrorMessage('Password reset requires a live Supabase connection.');
+        setIsLoading(false);
+        return;
+      }
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        setInfoMessage(
+          `Password reset link sent to ${email.trim()}. Please check your inbox and spam folder.`
+        );
+      } catch (err: any) {
+        setErrorMessage(err.message || 'Unable to send reset email.');
+        setShakeKey((k) => k + 1);
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     if (isRealSupabase) {
       try {
@@ -83,17 +107,22 @@ export function AuthModal({
           if (error) throw error;
           setSession(data.session);
           setUser(data.user);
-          // fetch or set profile
+
+          const { data: dbProfile } = await (supabase.from('profiles') as any)
+            .select('*')
+            .eq('id', data.user.id)
+            .maybeSingle();
+
           setProfile({
             id: data.user.id,
-            first_name: data.user.user_metadata?.first_name || 'Customer',
-            last_name: data.user.user_metadata?.last_name || null,
-            email: data.user.email || email,
-            phone: data.user.user_metadata?.phone || null,
-            avatar_url: null,
-            role: email.includes('admin') ? 'admin' : 'customer',
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+            first_name: dbProfile?.first_name ?? data.user.user_metadata?.first_name ?? 'Customer',
+            last_name: dbProfile?.last_name ?? data.user.user_metadata?.last_name ?? null,
+            email: dbProfile?.email ?? data.user.email ?? email,
+            phone: dbProfile?.phone ?? data.user.user_metadata?.phone ?? null,
+            avatar_url: dbProfile?.avatar_url ?? null,
+            role: dbProfile?.role === 'admin' ? 'admin' : 'customer',
+            created_at: dbProfile?.created_at || new Date().toISOString(),
+            updated_at: dbProfile?.updated_at || new Date().toISOString(),
           });
           onSuccess?.();
           onClose();
@@ -126,7 +155,7 @@ export function AuthModal({
           email: mockUser.email,
           phone: phone || '+91 98765 43210',
           avatar_url: null,
-          role: email.toLowerCase().includes('admin') ? 'admin' : 'customer',
+          role: 'customer',
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         });
@@ -134,6 +163,28 @@ export function AuthModal({
         onSuccess?.();
         onClose();
       }, 600);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setErrorMessage('');
+    setInfoMessage('');
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    if (!supabaseUrl || supabaseUrl.includes('placeholder')) {
+      setErrorMessage('Google Sign-In requires a live Supabase connection.');
+      return;
+    }
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.href,
+        },
+      });
+      if (error) throw error;
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Google sign-in failed.');
     }
   }
 
@@ -153,12 +204,14 @@ export function AuthModal({
             <BrandLogo variant="secondary" tone="dark" />
           </div>
           <h3 className="font-display text-3xl text-charcoal">
-            {mode === 'login' ? 'Welcome to the Orchard' : 'Create an Account'}
+            {mode === 'login' && 'Welcome to the Orchard'}
+            {mode === 'signup' && 'Create an Account'}
+            {mode === 'forgot' && 'Forgot Password'}
           </h3>
           <p className="font-body text-xs text-charcoal/60">
-            {mode === 'login'
-              ? 'Sign in to track orders, tree adoptions, and visits.'
-              : 'Join Kesari Van to adopt trees and receive seasonal harvest updates.'}
+            {mode === 'login' && 'Sign in to track orders, tree adoptions, and visits.'}
+            {mode === 'signup' && 'Join Kesari Van to adopt trees and receive seasonal harvest updates.'}
+            {mode === 'forgot' && 'Enter your registered email and we will send a password reset link.'}
           </p>
         </div>
 
@@ -172,6 +225,30 @@ export function AuthModal({
           <div className="p-3 bg-green-50 border border-green-200 text-green-800 rounded-soft text-xs font-body">
             {infoMessage}
           </div>
+        )}
+
+        {mode !== 'forgot' && (
+          <>
+            <Button
+              type="button"
+              onClick={handleGoogleSignIn}
+              variant="outline"
+              size="md"
+              fullWidth
+              className="flex items-center justify-center gap-2 border-charcoal/20"
+            >
+              <GoogleIcon className="w-4 h-4" />
+              Continue with Google
+            </Button>
+
+            <div className="flex items-center gap-3">
+              <hr className="flex-1 border-charcoal/10" />
+              <span className="text-[11px] font-body text-charcoal/40 uppercase tracking-widest">
+                or email
+              </span>
+              <hr className="flex-1 border-charcoal/10" />
+            </div>
+          </>
         )}
 
         <form onSubmit={handleAuth} className="space-y-4">
@@ -213,38 +290,74 @@ export function AuthModal({
             placeholder="name@example.com"
           />
 
-          <Input
-            label="Password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (errorMessage) setErrorMessage('');
-            }}
-            shakeKey={shakeKey}
-            error={errorMessage && mode === 'login' ? ' ' : undefined}
-            placeholder="••••••••"
-          />
+          {mode !== 'forgot' && (
+            <div>
+              <Input
+                label="Password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMessage) setErrorMessage('');
+                }}
+                shakeKey={shakeKey}
+                error={errorMessage && mode === 'login' ? ' ' : undefined}
+                placeholder="••••••••"
+              />
+              {mode === 'login' && (
+                <div className="flex justify-end mt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('forgot');
+                      setErrorMessage('');
+                      setInfoMessage('');
+                    }}
+                    className="text-xs font-body text-orchard-green hover:underline font-medium"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <Button type="submit" variant="primary" size="lg" fullWidth isLoading={isLoading}>
-            {mode === 'login' ? 'Sign In' : 'Create Account'}
+            {mode === 'login' && 'Sign In'}
+            {mode === 'signup' && 'Create Account'}
+            {mode === 'forgot' && 'Send Reset Link'}
           </Button>
         </form>
 
         <div className="text-center pt-2">
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === 'login' ? 'signup' : 'login');
-              setErrorMessage('');
-            }}
-            className="text-xs font-body text-orchard-green hover:underline font-medium"
-          >
-            {mode === 'login'
-              ? "Don't have an account yet? Register here"
-              : 'Already have an account? Sign In'}
-          </button>
+          {mode === 'forgot' ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setErrorMessage('');
+                setInfoMessage('');
+              }}
+              className="text-xs font-body text-orchard-green hover:underline font-medium"
+            >
+              Back to Sign In
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === 'login' ? 'signup' : 'login');
+                setErrorMessage('');
+                setInfoMessage('');
+              }}
+              className="text-xs font-body text-orchard-green hover:underline font-medium"
+            >
+              {mode === 'login'
+                ? "Don't have an account yet? Register here"
+                : 'Already have an account? Sign In'}
+            </button>
+          )}
         </div>
       </div>
     </div>

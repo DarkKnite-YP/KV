@@ -28,21 +28,43 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public
 AS $$
+DECLARE
+  v_full_name text;
+  v_first_name text;
+  v_last_name text;
 BEGIN
-  INSERT INTO public.profiles (id, first_name, last_name, email, phone, role)
+  v_full_name := NULLIF(TRIM(COALESCE(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', '')), '');
+  v_first_name := COALESCE(
+    NULLIF(TRIM(new.raw_user_meta_data->>'first_name'), ''),
+    NULLIF(TRIM(new.raw_user_meta_data->>'given_name'), ''),
+    NULLIF(split_part(COALESCE(v_full_name, ''), ' ', 1), '')
+  );
+  v_last_name := COALESCE(
+    NULLIF(TRIM(new.raw_user_meta_data->>'last_name'), ''),
+    NULLIF(TRIM(new.raw_user_meta_data->>'family_name'), ''),
+    CASE
+      WHEN v_full_name IS NOT NULL AND position(' ' IN v_full_name) > 0
+      THEN NULLIF(TRIM(substring(v_full_name FROM position(' ' IN v_full_name) + 1)), '')
+      ELSE NULL
+    END
+  );
+
+  INSERT INTO public.profiles (id, first_name, last_name, email, phone, avatar_url, role)
   VALUES (
     new.id,
-    new.raw_user_meta_data->>'first_name',
-    new.raw_user_meta_data->>'last_name',
+    v_first_name,
+    v_last_name,
     new.email,
     new.raw_user_meta_data->>'phone',
+    COALESCE(new.raw_user_meta_data->>'avatar_url', new.raw_user_meta_data->>'picture'),
     'customer'
   )
   ON CONFLICT (id) DO UPDATE SET
     email = excluded.email,
     first_name = COALESCE(excluded.first_name, profiles.first_name),
     last_name = COALESCE(excluded.last_name, profiles.last_name),
-    phone = COALESCE(excluded.phone, profiles.phone);
+    phone = COALESCE(excluded.phone, profiles.phone),
+    avatar_url = COALESCE(excluded.avatar_url, profiles.avatar_url);
   RETURN new;
 END;
 $$;
