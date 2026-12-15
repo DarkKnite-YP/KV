@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { ShieldAlert, ShieldCheck, Lock, KeyRound, ArrowLeft, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
+import React, { useState } from 'react';
+import { ShieldAlert, ArrowLeft, LogOut, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { supabase } from '../../lib/supabase';
 import { Button, Input, Badge, BrandLogo } from '../ui';
@@ -10,32 +9,8 @@ interface AdminGuardProps {
   children: React.ReactNode;
 }
 
-const MASTER_PIN = import.meta.env.VITE_ADMIN_MASTER_PIN || '201023';
-const PIN_STORAGE_KEY = 'kv_admin_pin_session_v1';
-const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
-
 export default function AdminGuard({ children }: AdminGuardProps) {
   const { user, profile, isLoading, signOut } = useAuth();
-
-  // Master PIN states
-  const [isPinUnlocked, setIsPinUnlocked] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem(PIN_STORAGE_KEY);
-      if (!stored) return false;
-      const parsed = JSON.parse(stored);
-      if (parsed.verified && Date.now() - parsed.timestamp < TWENTY_FOUR_HOURS_MS) {
-        return true;
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  });
-
-  const [enteredPin, setEnteredPin] = useState('');
-  const [pinError, setPinError] = useState('');
-  const [pinShakeKey, setPinShakeKey] = useState(0);
-  const [remember24h, setRemember24h] = useState(true);
 
   // Email / Password login states for unauthenticated admin
   const [adminEmail, setAdminEmail] = useState('');
@@ -45,36 +20,8 @@ export default function AdminGuard({ children }: AdminGuardProps) {
   const [loginError, setLoginError] = useState('');
   const [loginShakeKey, setLoginShakeKey] = useState(0);
 
-  // Check Supabase authorization
-  const isAuthorizedAdmin = Boolean(
-    user && (
-      profile?.role === 'admin' ||
-      user.email?.toLowerCase() === 'yashjpatel369@gmail.com'
-    )
-  );
-
-  function handleVerifyPin(e: React.FormEvent) {
-    e.preventDefault();
-    setPinError('');
-
-    if (enteredPin.trim() === MASTER_PIN) {
-      setIsPinUnlocked(true);
-      if (remember24h) {
-        try {
-          localStorage.setItem(
-            PIN_STORAGE_KEY,
-            JSON.stringify({ verified: true, timestamp: Date.now() })
-          );
-        } catch (err) {
-          console.warn('Storage unavailable', err);
-        }
-      }
-    } else {
-      setPinError('Incorrect Master Security PIN. Please try again.');
-      setEnteredPin('');
-      setPinShakeKey((k) => k + 1);
-    }
-  }
+  // Authoritative database role verification only (no hardcoded PIN or email substring bypass)
+  const isAuthorizedAdmin = Boolean(user && profile?.role === 'admin');
 
   async function handleAdminEmailLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -105,21 +52,13 @@ export default function AdminGuard({ children }: AdminGuardProps) {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: window.location.origin + '/admin',
+          redirectTo: window.location.origin,
         },
       });
       if (error) setLoginError(error.message);
     } catch (err: any) {
       setLoginError(err.message || 'Google login failed');
     }
-  }
-
-  function handleLockConsole() {
-    try {
-      localStorage.removeItem(PIN_STORAGE_KEY);
-    } catch {}
-    setIsPinUnlocked(false);
-    setEnteredPin('');
   }
 
   // 1. Loading state
@@ -286,97 +225,18 @@ export default function AdminGuard({ children }: AdminGuardProps) {
             <Button onClick={() => signOut()} variant="outline" size="sm" fullWidth>
               <LogOut className="w-3.5 h-3.5 mr-1.5" /> Sign Out & Switch Account
             </Button>
-            <Button href="/" variant="ghost" size="sm" fullWidth>
+            <a
+              href={getStorefrontUrl('/')}
+              className="block w-full text-center px-3 py-2 text-xs font-body text-charcoal/70 hover:text-charcoal"
+            >
               Return to Website
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 4. Logged in as Admin, but Master PIN is locked
-  if (!isPinUnlocked) {
-    return (
-      <div className="min-h-screen bg-mango-cream flex items-center justify-center p-4">
-        <div className="bg-white rounded-softer shadow-card border border-charcoal/10 max-w-sm w-full p-8 md:p-10 space-y-6 text-center animate-fade-in">
-          <div className="w-16 h-16 rounded-full bg-soft-sage text-orchard-green flex items-center justify-center mx-auto">
-            <KeyRound className="w-8 h-8" />
-          </div>
-
-          <div className="space-y-2">
-            <Badge variant="green">Identity Verified</Badge>
-            <h2 className="font-display text-2xl font-bold text-charcoal">Security Challenge</h2>
-            <p className="font-body text-xs text-charcoal/60">
-              Welcome, <strong className="text-charcoal">{profile?.first_name || user.email}</strong>. Enter your Master Security PIN to unlock the operational console.
-            </p>
-          </div>
-
-          <form onSubmit={handleVerifyPin} className="space-y-4">
-            <div key={pinShakeKey > 0 ? `pin-shake-${pinShakeKey}` : undefined} className={pinShakeKey > 0 ? 'animate-kv-shake' : ''}>
-              <input
-                type="password"
-                inputMode="numeric"
-                maxLength={10}
-                required
-                autoFocus
-                value={enteredPin}
-                onChange={(e) => {
-                  setEnteredPin(e.target.value);
-                  if (pinError) setPinError('');
-                }}
-                placeholder="Enter Master PIN"
-                className={`w-full text-center tracking-[0.4em] font-mono text-xl py-3 px-4 rounded-soft border focus:outline-none transition-colors ${
-                  pinError ? 'border-red-500 bg-red-50/40 focus:border-red-500' : 'border-charcoal/20 focus:border-orchard-green bg-charcoal/5'
-                }`}
-              />
-              {pinError && <p className="text-xs text-red-600 font-body mt-2">{pinError}</p>}
-            </div>
-
-            <label className="flex items-center justify-center gap-2 font-body text-xs text-charcoal/70 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={remember24h}
-                onChange={(e) => setRemember24h(e.target.checked)}
-                className="accent-orchard-green rounded"
-              />
-              <span>Remember unlocked for 24 hours</span>
-            </label>
-
-            <Button type="submit" variant="gold" size="lg" fullWidth className="shadow-md">
-              Unlock Operations
-            </Button>
-          </form>
-
-          <div className="pt-2 flex items-center justify-between text-xs font-body text-charcoal/50">
-            <a href={getStorefrontUrl('/')} className="hover:text-charcoal flex items-center gap-1">
-              <ArrowLeft className="w-3 h-3" /> Home
             </a>
-            <button onClick={() => signOut()} className="hover:text-red-600 flex items-center gap-1">
-              <LogOut className="w-3 h-3" /> Sign Out
-            </button>
           </div>
         </div>
       </div>
     );
   }
 
-  // 5. Authenticated & PIN Unlocked: Render Admin Console
-  return (
-    <>
-      {/* Discreet floating console lock shortcut in corner */}
-      <div className="fixed bottom-4 right-4 z-50 print:hidden">
-        <button
-          onClick={handleLockConsole}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-deep-forest text-white/90 hover:text-white rounded-full text-[11px] font-body shadow-lg border border-white/10 hover:bg-black transition-all"
-          title="Lock Console (Require PIN again)"
-        >
-          <Lock className="w-3 h-3 text-dawn-gold" />
-          <span>Lock Console</span>
-        </button>
-      </div>
-
-      {children}
-    </>
-  );
+  // 4. Authenticated & Role Verified in Supabase: Render Admin Console
+  return <>{children}</>;
 }

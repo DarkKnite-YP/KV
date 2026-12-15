@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Hero, Section, Button, Input, Textarea, Select, Badge } from '../components/ui';
 import { SEO } from '../components/ui/SEO';
-import { CONTACT_CATEGORIES } from '../lib/constants';
+import { CONTACT_CATEGORIES, BRAND } from '../lib/constants';
 import { isValidMobile } from '../lib/utils';
-import { MapPin, Mail, CheckCircle2, MessageCircle, User, ShieldCheck, Loader2 } from 'lucide-react';
+import { MapPin, Mail, CheckCircle2, MessageCircle, User, ShieldCheck, Loader2, ExternalLink } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useOrchardStore } from '../stores/orchardStore';
 import { AuthModal } from '../components/auth/AuthModal';
@@ -288,9 +288,15 @@ export default function ContactPage() {
                   <MapPin className="w-5 h-5 text-orchard-green flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="block text-charcoal">Orchard Location</strong>
-                    <p className="text-xs text-charcoal/70 mt-0.5">
+                    <a
+                      href={BRAND.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-charcoal/70 hover:text-orchard-green hover:underline mt-0.5 inline-flex items-center gap-1"
+                    >
                       Kesari Van, Village Umbhel, Kamrej, Surat, Gujarat 394325, India
-                    </p>
+                      <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                    </a>
                   </div>
                 </div>
 
@@ -320,6 +326,34 @@ export default function ContactPage() {
                 </div>
               </div>
             </div>
+
+            {/* Satellite Map Preview */}
+            <a
+              href={BRAND.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group block relative rounded-softer overflow-hidden shadow-card border border-charcoal/10"
+              aria-label="Open Kesari Van Orchard in Google Maps"
+            >
+              <img
+                src="/orchard-satellite.jpg"
+                alt="Satellite view of Kesari Van Mango Orchard in Umbhel, Kamrej, Surat"
+                className="w-full h-44 object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-deep-forest/85 via-deep-forest/15 to-transparent flex items-end justify-between p-4">
+                <div>
+                  <span className="font-body text-[10px] uppercase tracking-widest text-dawn-gold font-semibold block">
+                    Satellite Orchard View
+                  </span>
+                  <span className="font-display text-lg text-white">
+                    Umbhel, Kamrej, Surat
+                  </span>
+                </div>
+                <span className="inline-flex items-center gap-1 bg-dawn-gold text-deep-forest font-body text-xs font-semibold px-3 py-1.5 rounded-soft group-hover:bg-white transition-colors">
+                  Google Maps <ExternalLink className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </a>
 
             {/* Quick Link Card */}
             <div className="bg-soft-sage/40 p-6 rounded-softer border border-charcoal/10 space-y-3">

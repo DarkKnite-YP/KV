@@ -26,16 +26,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   setUser: (user) =>
     set((state) => ({
       user,
-      isAdmin: state.profile?.role === 'admin' || user?.email?.toLowerCase() === 'yashjpatel369@gmail.com',
+      isAdmin: state.profile?.role === 'admin',
     })),
   setSession: (session) => set({ session }),
   setProfile: (profile) =>
-    set((state) => ({
+    set(() => ({
       profile,
-      isAdmin:
-        profile?.role === 'admin' ||
-        state.user?.email?.toLowerCase() === 'yashjpatel369@gmail.com' ||
-        profile?.email?.toLowerCase() === 'yashjpatel369@gmail.com',
+      isAdmin: profile?.role === 'admin',
     })),
   setLoading: (isLoading) => set({ isLoading }),
   reset: () =>

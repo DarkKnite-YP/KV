@@ -31,29 +31,40 @@ export function Layout() {
     window.addEventListener('visibilitychange', handleReFocus);
     window.addEventListener('focus', handleReFocus);
 
-    // 2. Auth State Listener
+    // 2. Auth State Listener (authoritative DB role lookup — never trust email substrings)
     const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      async (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
-          // Fetch or construct profile
+          let dbProfile: any = null;
+          if (isRealSupabaseConfigured()) {
+            const { data } = await (supabase.from('profiles') as any)
+              .select('*')
+              .eq('id', session.user.id)
+              .maybeSingle();
+            dbProfile = data;
+          }
+
           setProfile({
             id: session.user.id,
-            first_name: session.user.user_metadata?.first_name || null,
-            last_name: session.user.user_metadata?.last_name || null,
-            email: session.user.email || null,
-            phone: session.user.user_metadata?.phone || null,
-            avatar_url: null,
-            role: (session.user.email?.includes('admin') || session.user.email?.toLowerCase() === 'yashjpatel369@gmail.com') ? 'admin' : 'customer',
-            created_at: session.user.created_at || new Date().toISOString(),
-            updated_at: new Date().toISOString(),
+            first_name: dbProfile?.first_name ?? session.user.user_metadata?.first_name ?? null,
+            last_name: dbProfile?.last_name ?? session.user.user_metadata?.last_name ?? null,
+            email: dbProfile?.email ?? session.user.email ?? null,
+            phone: dbProfile?.phone ?? session.user.user_metadata?.phone ?? null,
+            avatar_url: dbProfile?.avatar_url ?? null,
+            role: dbProfile?.role === 'admin' ? 'admin' : 'customer',
+            created_at: dbProfile?.created_at || session.user.created_at || new Date().toISOString(),
+            updated_at: dbProfile?.updated_at || new Date().toISOString(),
           });
+          if (isRealSupabaseConfigured()) {
+            syncFromSupabase();
+          }
         } else {
           setProfile(null);
           // Complete client-end wipe when logged out
           useCartStore.getState().clearCart();
-          useOrchardStore.setState({ orders: [], visits: [] });
+          useOrchardStore.setState({ orders: [], visits: [], enquiries: [], inventoryLogs: [], activityLogs: [] });
           try {
             localStorage.removeItem('cart-storage');
           } catch (e) {}

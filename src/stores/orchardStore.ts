@@ -524,32 +524,48 @@ export const useOrchardStore = create<OrchardState>()(
         }));
 
         if (isRealSupabase()) {
-          const query = (supabase.from('products') as any).update({
-            stock_quantity: newStock,
-            updated_at: new Date().toISOString(),
-          });
-          if (isUuid(prod.id)) {
-            query.eq('id', prod.id).then(({ error }: any) => {
-              if (error) console.error('Failed to adjust stock in Supabase:', error);
+          (async () => {
+            if (adjustment < 0 && reason.startsWith('Order ') && isUuid(prod.id)) {
+              const { error: rpcErr } = await (supabase as any).rpc('decrement_product_stock', {
+                p_product_id: prod.id,
+                p_qty: Math.abs(adjustment),
+              });
+              if (!rpcErr) return;
+              if (rpcErr.code !== 'PGRST202') {
+                console.warn('Supabase decrement_product_stock RPC warning:', rpcErr.message);
+                return;
+              }
+            }
+
+            const query = (supabase.from('products') as any).update({
+              stock_quantity: newStock,
+              updated_at: new Date().toISOString(),
             });
-          } else {
-            query.eq('slug', prod.slug).then(({ error }: any) => {
-              if (error) console.error('Failed to adjust stock in Supabase by slug:', error);
+            if (isUuid(prod.id)) {
+              query.eq('id', prod.id).then(({ error }: any) => {
+                if (error) console.error('Failed to adjust stock in Supabase:', error);
+              });
+            } else {
+              query.eq('slug', prod.slug).then(({ error }: any) => {
+                if (error) console.error('Failed to adjust stock in Supabase by slug:', error);
+              });
+            }
+          })();
+
+          if (!reason.startsWith('Order ')) {
+            (supabase.from('inventory_logs') as any).insert({
+              item_type: 'product',
+              item_id: prod.id,
+              item_name: prod.name,
+              previous_quantity: prevStock,
+              new_quantity: newStock,
+              adjustment,
+              reason,
+              created_by: 'Admin',
+            }).then(({ error }: any) => {
+              if (error) console.warn('Supabase inventory log warning:', error.message);
             });
           }
-
-          (supabase.from('inventory_logs') as any).insert({
-            item_type: 'product',
-            item_id: prod.id,
-            item_name: prod.name,
-            previous_quantity: prevStock,
-            new_quantity: newStock,
-            adjustment,
-            reason,
-            created_by: 'Admin',
-          }).then(({ error }: any) => {
-            if (error) console.warn('Supabase inventory log warning:', error.message);
-          });
         }
 
         get().logActivity({

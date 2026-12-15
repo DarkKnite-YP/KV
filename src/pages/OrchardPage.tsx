@@ -2,7 +2,7 @@ import React from 'react';
 import { Hero, Section, SectionHeading, Button, Card, Badge } from '../components/ui';
 import { SEO } from '../components/ui/SEO';
 import { BRAND, BRAND_PHRASES, MANGO_VARIETIES } from '../lib/constants';
-import { MapPin } from 'lucide-react';
+import { MapPin, ExternalLink } from 'lucide-react';
 
 export default function OrchardPage() {
   const seasonalCycle = [
@@ -109,22 +109,58 @@ export default function OrchardPage() {
         </div>
       </Section>
 
-      {/* Location Section - CTA to visit form */}
+      {/* Location Section - Satellite Map & CTA to visit form */}
       <Section background="cream" padding="default">
-        <div className="max-w-reading mx-auto text-center space-y-6">
+        <div className="max-w-4xl mx-auto text-center space-y-6">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-soft-sage text-orchard-green mx-auto">
             <MapPin className="w-6 h-6" />
           </div>
           <h2 className="font-display text-section text-charcoal">
             Find us in Kamrej, Surat.
           </h2>
-          <p className="font-body text-base text-charcoal/70 leading-relaxed">
+          <p className="font-body text-base text-charcoal/70 leading-relaxed max-w-reading mx-auto">
             Village Umbhel, Taluka Kamrej, District Surat, Gujarat 394325. Conveniently accessible from the NH48 corridor, yet tucked away in quiet rural fields. Visits are arranged by prior schedule.
           </p>
-          <div className="pt-2">
+
+          <a
+            href={BRAND.mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group block relative rounded-softer overflow-hidden shadow-card border border-charcoal/15 max-w-2xl mx-auto"
+            aria-label="Open Kesari Van Orchard in Google Maps"
+          >
+            <img
+              src="/orchard-satellite.jpg"
+              alt="Aerial satellite view of Kesari Van 900+ Gir Kesar mango orchard rows in Umbhel, Kamrej, Surat"
+              className="w-full h-64 sm:h-80 object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-deep-forest/80 via-deep-forest/15 to-transparent flex items-end justify-between p-5 text-left">
+              <div>
+                <span className="font-body text-[11px] uppercase tracking-widest text-dawn-gold font-semibold block">
+                  Satellite View · Umbhel, Surat
+                </span>
+                <span className="font-display text-xl text-white">
+                  Kesari Van 900+ Tree Mango Block
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1.5 bg-dawn-gold text-deep-forest font-body text-xs font-semibold px-3.5 py-2 rounded-soft shadow-sm group-hover:bg-white transition-colors flex-shrink-0">
+                Open in Google Maps <ExternalLink className="w-3.5 h-3.5" />
+              </span>
+            </div>
+          </a>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <Button href="/visit#visit-form" variant="primary">
               Schedule a Visit
             </Button>
+            <a
+              href={BRAND.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-soft border border-orchard-green/30 text-orchard-green font-body text-sm font-medium hover:bg-soft-sage/40 transition-colors"
+            >
+              <MapPin className="w-4 h-4" /> Get Directions
+            </a>
           </div>
         </div>
       </Section>

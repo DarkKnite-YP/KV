@@ -36,6 +36,7 @@ export const BRAND = {
   name: 'Kesari Van',
   tagline: 'Connect with the Soil.',
   location: 'Umbhel, Kamrej, Surat, Gujarat, India',
+  mapsUrl: 'https://maps.app.goo.gl/QHbDjSvz48TnoDmX7',
   domain: 'kesarivan.in',
   variety: 'Gir Kesar',
   treeCount: '900+',

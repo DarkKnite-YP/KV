@@ -1,8 +1,12 @@
 import { supabase } from './supabase';
 import { useOrchardStore } from '../stores/orchardStore';
+import { useAuthStore } from '../stores/authStore';
 import { MOCK_PRODUCTS, MOCK_TREES, MOCK_JOURNAL_ARTICLES } from './mockData';
 import { getTreePhotos } from './utils';
 import type { Product, Tree, JournalArticle } from '../types/database';
+
+const PUBLIC_TREE_COLUMNS =
+  'id, tree_id, variety, location_description, status, season, adoption_fee, min_guarantee_kg, photo_url, photos, sort_order, is_active, created_at, updated_at';
 
 export const isRealSupabaseConfigured = (): boolean => {
   const url = import.meta.env.VITE_SUPABASE_URL || import.meta.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -18,48 +22,72 @@ export async function syncFromSupabase(): Promise<{ success: boolean; message: s
   }
 
   try {
-    const store = useOrchardStore.getState();
+    const authState = useAuthStore.getState();
+    const { data: sessionData } = await supabase.auth.getSession();
+    const session = sessionData?.session;
+    const isAuthenticated = Boolean(session?.user);
+    const isAdmin = Boolean(isAuthenticated && authState.profile?.role === 'admin');
+    const userEmail = session?.user?.email?.toLowerCase();
 
-    // 1. Fetch Products
+    // 1. Fetch Products (public catalog)
     const { data: dbProducts, error: prodErr } = await supabase
       .from('products')
       .select('*')
       .order('sort_order', { ascending: true });
 
-    // Auto-seed if database is unseeded or empty
-    if (!prodErr && (!dbProducts || dbProducts.length === 0)) {
-      console.log('Orchard products empty in Supabase cloud; auto-seeding initial database...');
+    // Auto-seed only when an authorized Admin hits an empty DB
+    if (!prodErr && (!dbProducts || dbProducts.length === 0) && isAdmin) {
       await seedDatabaseToSupabase();
       return { success: true, message: 'Database was empty; automatically seeded and synced from cloud!' };
     }
 
     if (!prodErr && dbProducts && dbProducts.length > 0) {
-      // Map to store products
       useOrchardStore.setState({ products: dbProducts as Product[] });
     }
 
-    // 2. Fetch Trees
-    const { data: dbTrees, error: treeErr } = await supabase
-      .from('trees')
-      .select('*')
+    // 2. Fetch Trees (public catalog omits adopter PII for anonymous visitors)
+    const { data: dbTrees, error: treeErr } = await (supabase.from('trees') as any)
+      .select(isAdmin ? '*' : PUBLIC_TREE_COLUMNS)
       .order('tree_id', { ascending: true });
 
     if (!treeErr && dbTrees && dbTrees.length > 0) {
+      let ownAdoptionsMap: Record<string, { adopter_name: string | null; adopter_phone: string | null; adopter_email: string | null }> = {};
+      if (isAuthenticated && !isAdmin && userEmail) {
+        const { data: myTrees } = await (supabase.from('trees') as any)
+          .select('tree_id, adopter_name, adopter_phone, adopter_email')
+          .ilike('adopter_email', userEmail)
+          .in('status', ['adopted', 'reserved']);
+        if (myTrees) {
+          myTrees.forEach((mt: any) => {
+            ownAdoptionsMap[mt.tree_id] = {
+              adopter_name: mt.adopter_name,
+              adopter_phone: mt.adopter_phone,
+              adopter_email: mt.adopter_email,
+            };
+          });
+        }
+      }
+
       const normalizedTrees = dbTrees.map((t: any) => {
         const photos = getTreePhotos(t);
         const isAssigned = t.status === 'adopted' || t.status === 'reserved';
-        const hasAdopterData = Boolean(t.adopter_name || t.adopter_phone || t.adopter_email);
+        const ownMeta = ownAdoptionsMap[t.tree_id];
+        const adopterName = isAssigned ? (ownMeta?.adopter_name ?? t.adopter_name ?? null) : null;
+        const adopterPhone = isAssigned ? (ownMeta?.adopter_phone ?? t.adopter_phone ?? null) : null;
+        const adopterEmail = isAssigned ? (ownMeta?.adopter_email ?? t.adopter_email ?? null) : null;
+        const hasAdopterData = Boolean(adopterName || adopterPhone || adopterEmail);
+
         return {
           ...t,
-          adopter_name: isAssigned ? t.adopter_name : null,
-          adopter_phone: isAssigned ? t.adopter_phone : null,
-          adopter_email: isAssigned ? t.adopter_email : null,
+          adopter_name: adopterName,
+          adopter_phone: adopterPhone,
+          adopter_email: adopterEmail,
           adopter_info:
             isAssigned && hasAdopterData
               ? t.adopter_info || {
-                  name: t.adopter_name || 'Orchard Patron',
-                  phone: t.adopter_phone || '',
-                  email: t.adopter_email || undefined,
+                  name: adopterName || 'Orchard Patron',
+                  phone: adopterPhone || '',
+                  email: adopterEmail || undefined,
                 }
               : undefined,
           photo_url: photos[0] || null,
@@ -88,7 +116,12 @@ export async function syncFromSupabase(): Promise<{ success: boolean; message: s
       useOrchardStore.setState({ packaging: dbPackaging as any });
     }
 
-    // 5. Fetch Visit Requests
+    if (!isAuthenticated) {
+      useOrchardStore.setState({ orders: [], visits: [], enquiries: [], inventoryLogs: [], activityLogs: [] });
+      return { success: true, message: 'Synced public orchard catalog from Supabase.' };
+    }
+
+    // 5. Fetch Visit Requests (RLS restricts to user/admin)
     const { data: dbVisits, error: visitErr } = await supabase
       .from('visit_requests')
       .select('*')
@@ -112,7 +145,7 @@ export async function syncFromSupabase(): Promise<{ success: boolean; message: s
       useOrchardStore.setState({ visits: mappedVisits as any });
     }
 
-    // 6. Fetch Orders with order_items
+    // 6. Fetch Orders with order_items (RLS restricts to owner/admin)
     const { data: dbOrders, error: orderErr } = await supabase
       .from('orders')
       .select('*, order_items(*)')
@@ -205,29 +238,31 @@ export async function syncFromSupabase(): Promise<{ success: boolean; message: s
       useOrchardStore.setState({ orders: mappedOrders });
     }
 
-    // 7. Fetch Inventory Logs
-    const { data: dbInvLogs } = await supabase
-      .from('inventory_logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
+    if (isAdmin) {
+      // 7. Fetch Inventory Logs (Admin only)
+      const { data: dbInvLogs } = await supabase
+        .from('inventory_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
 
-    if (dbInvLogs && dbInvLogs.length > 0) {
-      useOrchardStore.setState({ inventoryLogs: dbInvLogs as any });
+      if (dbInvLogs && dbInvLogs.length > 0) {
+        useOrchardStore.setState({ inventoryLogs: dbInvLogs as any });
+      }
+
+      // 8. Fetch Activity Logs (Admin only)
+      const { data: dbActLogs } = await supabase
+        .from('admin_activity_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (dbActLogs && dbActLogs.length > 0) {
+        useOrchardStore.setState({ activityLogs: dbActLogs as any });
+      }
     }
 
-    // 8. Fetch Activity Logs
-    const { data: dbActLogs } = await supabase
-      .from('admin_activity_logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (dbActLogs && dbActLogs.length > 0) {
-      useOrchardStore.setState({ activityLogs: dbActLogs as any });
-    }
-
-    // 9. Fetch Contact Enquiries
+    // 9. Fetch Contact Enquiries (RLS restricts to owner/admin)
     const { data: dbEnquiries, error: enqErr } = await supabase
       .from('contact_enquiries')
       .select('*')

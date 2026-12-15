@@ -95,9 +95,14 @@ export function Footer() {
             <p className="font-body text-xs text-white/40">
               © {currentYear} Kesari Van. All rights reserved.
             </p>
-            <p className="font-body text-xs text-white/40">
+            <a
+              href={BRAND.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-body text-xs text-white/50 hover:text-dawn-gold underline-offset-4 hover:underline transition-colors"
+            >
               {BRAND.location}
-            </p>
+            </a>
           </div>
         </Container>
       </div>

@@ -6,7 +6,7 @@ import { isValidMobile } from '../lib/utils';
 import { useOrchardStore } from '../stores/orchardStore';
 import { supabase } from '../lib/supabase';
 import { isRealSupabaseConfigured } from '../lib/supabaseService';
-import { MapPin, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { MapPin, CheckCircle2, ShieldAlert, ExternalLink } from 'lucide-react';
 
 export default function VisitPage() {
   const [formData, setFormData] = useState({
@@ -269,14 +269,35 @@ export default function VisitPage() {
             </div>
 
             {/* Location */}
-            <div className="bg-soft-sage/40 p-6 md:p-8 rounded-softer border border-charcoal/10 space-y-3 font-body text-xs text-charcoal/80">
+            <div className="bg-soft-sage/40 p-6 md:p-8 rounded-softer border border-charcoal/10 space-y-4 font-body text-xs text-charcoal/80">
               <div className="flex items-center gap-2 text-orchard-green">
                 <MapPin className="w-5 h-5" />
                 <h4 className="font-display text-lg text-charcoal">Location Coordinates</h4>
               </div>
-              <p><strong>Kesari Van Mango Orchard</strong></p>
-              <p>Village Umbhel, Taluka Kamrej, District Surat, Gujarat 394325</p>
-              <p className="text-charcoal/60">Approx. 25 minutes from Surat Central via NH48.</p>
+              <div>
+                <p><strong>Kesari Van Mango Orchard</strong></p>
+                <p>Village Umbhel, Taluka Kamrej, District Surat, Gujarat 394325</p>
+                <p className="text-charcoal/60 mt-0.5">Approx. 25 minutes from Surat Central via NH48.</p>
+              </div>
+              <a
+                href={BRAND.mapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block relative rounded-soft overflow-hidden border border-charcoal/15 shadow-sm"
+                aria-label="Open Kesari Van Orchard location in Google Maps"
+              >
+                <img
+                  src="/orchard-satellite.jpg"
+                  alt="Satellite aerial photo of Kesari Van Mango Orchard in Umbhel, Surat"
+                  className="w-full h-40 object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-deep-forest/80 via-transparent to-transparent flex items-end justify-between p-3">
+                  <span className="text-[11px] font-semibold text-white">Satellite Orchard View</span>
+                  <span className="inline-flex items-center gap-1 bg-dawn-gold text-deep-forest px-2.5 py-1 rounded text-[11px] font-semibold group-hover:bg-white transition-colors">
+                    Open in Google Maps <ExternalLink className="w-3 h-3" />
+                  </span>
+                </div>
+              </a>
             </div>
           </div>
         </div>

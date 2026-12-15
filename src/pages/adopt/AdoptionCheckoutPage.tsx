@@ -115,16 +115,29 @@ export default function AdoptionCheckoutPage() {
         notes: formattedNotes,
       });
 
-      // Sync to Supabase Cloud
+      // Sync to Supabase Cloud (atomic RPC first, fallback if migration not yet applied)
       if (isRealSupabaseConfigured()) {
-        (supabase.from('trees') as any).update({
-          status: 'adopted',
-          adopter_name: formData.adopterName,
-          adopter_phone: formData.phone,
-          adopter_email: formData.email || null,
-        }).eq('tree_id', tree.tree_id).then(({ error }: any) => {
-          if (error) console.warn('Supabase tree update error:', error);
-        });
+        (async () => {
+          const { error: rpcErr } = await (supabase as any).rpc('adopt_available_tree', {
+            p_tree_id: tree.tree_id,
+            p_name: formData.adopterName,
+            p_phone: formData.phone,
+            p_email: formData.email || null,
+          });
+          if (rpcErr && rpcErr.code === 'PGRST202') {
+            const { error: updateErr } = await (supabase.from('trees') as any)
+              .update({
+                status: 'adopted',
+                adopter_name: formData.adopterName,
+                adopter_phone: formData.phone,
+                adopter_email: formData.email || null,
+              })
+              .eq('tree_id', tree.tree_id);
+            if (updateErr) console.warn('Supabase tree update error:', updateErr);
+          } else if (rpcErr) {
+            console.warn('Supabase adopt RPC error:', rpcErr.message);
+          }
+        })();
 
         // Insert into orders table with collection_type and quantity
         (async () => {

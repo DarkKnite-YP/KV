@@ -11,6 +11,7 @@ import {
 } from '../../stores/orchardStore';
 import { formatPrice, formatDate, formatDateShort, getTreePhotos } from '../../lib/utils';
 import { getStorefrontUrl } from '../../lib/domain';
+import { supabase } from '../../lib/supabase';
 import { compressImage } from '../../lib/imageCompression';
 import {
   LayoutDashboard,
@@ -810,16 +811,13 @@ export default function AdminDashboard() {
 
           <div className="pt-6 border-t border-white/10 space-y-1 font-body text-xs">
             <button
-              onClick={() => {
-                try {
-                  localStorage.removeItem('kv_admin_pin_session_v1');
-                } catch {}
-                window.location.reload();
+              onClick={async () => {
+                await supabase.auth.signOut();
               }}
-              className="w-full flex items-center gap-2 px-3 py-2 text-white/70 hover:text-dawn-gold hover:bg-white/5 rounded-soft transition-colors text-left"
-              title="Lock Console (Require PIN to enter)"
+              className="w-full flex items-center gap-2 px-3 py-2 text-white/70 hover:text-rose-300 hover:bg-white/5 rounded-soft transition-colors text-left"
+              title="Sign Out of Admin Portal"
             >
-              <Lock className="w-3.5 h-3.5" /> Lock Console
+              <Lock className="w-3.5 h-3.5" /> Sign Out
             </button>
             <a
               href={getStorefrontUrl('/')}
