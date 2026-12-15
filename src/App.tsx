@@ -1,71 +1,148 @@
 import React, { lazy, Suspense } from 'react';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, useRouteError } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import { Layout } from './components/layout';
-import { PageLoading } from './components/ui';
+import { PageLoading, BrandLogo, Button } from './components/ui';
 import { isAdminDomain } from './lib/domain';
+
+const CHUNK_RELOAD_KEY = 'kv_chunk_reload_at';
+
+function isChunkLoadError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('error loading dynamically imported module') ||
+    msg.includes('ChunkLoadError')
+  );
+}
+
+function tryAutoReloadOnce(): boolean {
+  try {
+    const lastReload = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+    if (Date.now() - lastReload > 15000) {
+      sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+      window.location.reload();
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      return await factory();
+    } catch (err) {
+      if (isChunkLoadError(err) && tryAutoReloadOnce()) {
+        // Keep promise pending briefly while browser executes reload
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
+function RouteErrorFallback() {
+  const error = useRouteError();
+  const isChunkErr = isChunkLoadError(error);
+
+  return (
+    <div className="min-h-screen bg-mango-cream flex items-center justify-center p-4">
+      <div className="bg-white rounded-softer shadow-card border border-charcoal/10 max-w-md w-full p-8 text-center space-y-5">
+        <div className="flex justify-center">
+          <BrandLogo variant="secondary" tone="dark" />
+        </div>
+        <h1 className="font-display text-3xl text-charcoal">
+          {isChunkErr ? 'New Version Available' : 'Something Went Wrong'}
+        </h1>
+        <p className="font-body text-sm text-charcoal/70 leading-relaxed">
+          {isChunkErr
+            ? 'We recently updated Kesari Van. Please refresh your page to load the latest version.'
+            : 'An unexpected issue occurred while loading this page. Refreshing usually resolves it.'}
+        </p>
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <Button
+            onClick={() => window.location.reload()}
+            variant="primary"
+            size="md"
+            fullWidth
+          >
+            Refresh Page
+          </Button>
+          <Button href="/" variant="outline" size="md" fullWidth>
+            Back to Home
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // ─── Lazy-loaded pages ───
 
 // Core pages
-const HomePage = lazy(() => import('./pages/HomePage'));
-const OurStoryPage = lazy(() => import('./pages/OurStoryPage'));
-const OrchardPage = lazy(() => import('./pages/OrchardPage'));
-const FarmingPracticesPage = lazy(() => import('./pages/FarmingPracticesPage'));
+const HomePage = lazyWithRetry(() => import('./pages/HomePage'));
+const OurStoryPage = lazyWithRetry(() => import('./pages/OurStoryPage'));
+const OrchardPage = lazyWithRetry(() => import('./pages/OrchardPage'));
+const FarmingPracticesPage = lazyWithRetry(() => import('./pages/FarmingPracticesPage'));
 
 // Shop
-const ShopPage = lazy(() => import('./pages/shop/ShopPage'));
-const ProductDetailPage = lazy(() => import('./pages/shop/ProductDetailPage'));
-const CartPage = lazy(() => import('./pages/shop/CartPage'));
-const CheckoutPage = lazy(() => import('./pages/shop/CheckoutPage'));
-const OrderSuccessPage = lazy(() => import('./pages/shop/OrderSuccessPage'));
+const ShopPage = lazyWithRetry(() => import('./pages/shop/ShopPage'));
+const ProductDetailPage = lazyWithRetry(() => import('./pages/shop/ProductDetailPage'));
+const CartPage = lazyWithRetry(() => import('./pages/shop/CartPage'));
+const CheckoutPage = lazyWithRetry(() => import('./pages/shop/CheckoutPage'));
+const OrderSuccessPage = lazyWithRetry(() => import('./pages/shop/OrderSuccessPage'));
 
 // Adopt
-const AdoptPage = lazy(() => import('./pages/adopt/AdoptPage'));
-const TreeDetailPage = lazy(() => import('./pages/adopt/TreeDetailPage'));
-const HowItWorksPage = lazy(() => import('./pages/adopt/HowItWorksPage'));
-const AdoptionCheckoutPage = lazy(() => import('./pages/adopt/AdoptionCheckoutPage'));
-const AdoptionSuccessPage = lazy(() => import('./pages/adopt/AdoptionSuccessPage'));
+const AdoptPage = lazyWithRetry(() => import('./pages/adopt/AdoptPage'));
+const TreeDetailPage = lazyWithRetry(() => import('./pages/adopt/TreeDetailPage'));
+const HowItWorksPage = lazyWithRetry(() => import('./pages/adopt/HowItWorksPage'));
+const AdoptionCheckoutPage = lazyWithRetry(() => import('./pages/adopt/AdoptionCheckoutPage'));
+const AdoptionSuccessPage = lazyWithRetry(() => import('./pages/adopt/AdoptionSuccessPage'));
 
 // Visit & Journal
-const VisitPage = lazy(() => import('./pages/VisitPage'));
-const JournalPage = lazy(() => import('./pages/journal/JournalPage'));
-const JournalArticlePage = lazy(() => import('./pages/journal/JournalArticlePage'));
+const VisitPage = lazyWithRetry(() => import('./pages/VisitPage'));
+const JournalPage = lazyWithRetry(() => import('./pages/journal/JournalPage'));
+const JournalArticlePage = lazyWithRetry(() => import('./pages/journal/JournalArticlePage'));
 
 // Info & Contact
-const ContactPage = lazy(() => import('./pages/ContactPage'));
-const FAQPage = lazy(() => import('./pages/FAQPage'));
+const ContactPage = lazyWithRetry(() => import('./pages/ContactPage'));
+const FAQPage = lazyWithRetry(() => import('./pages/FAQPage'));
 
 // Legal
-const ShippingPage = lazy(() => import('./pages/legal/ShippingPage'));
-const RefundPolicyPage = lazy(() => import('./pages/legal/RefundPolicyPage'));
-const PrivacyPolicyPage = lazy(() => import('./pages/legal/PrivacyPolicyPage'));
-const TermsPage = lazy(() => import('./pages/legal/TermsPage'));
-const AdoptionTermsPage = lazy(() => import('./pages/legal/AdoptionTermsPage'));
+const ShippingPage = lazyWithRetry(() => import('./pages/legal/ShippingPage'));
+const RefundPolicyPage = lazyWithRetry(() => import('./pages/legal/RefundPolicyPage'));
+const PrivacyPolicyPage = lazyWithRetry(() => import('./pages/legal/PrivacyPolicyPage'));
+const TermsPage = lazyWithRetry(() => import('./pages/legal/TermsPage'));
+const AdoptionTermsPage = lazyWithRetry(() => import('./pages/legal/AdoptionTermsPage'));
 
 // Account
-const AccountPage = lazy(() => import('./pages/account/AccountPage'));
-const AccountOrdersPage = lazy(() => import('./pages/account/AccountOrdersPage'));
-const AccountOrderDetailPage = lazy(() => import('./pages/account/AccountOrderDetailPage'));
-const AccountAdoptionsPage = lazy(() => import('./pages/account/AccountAdoptionsPage'));
-const AccountAdoptionDetailPage = lazy(() => import('./pages/account/AccountAdoptionDetailPage'));
-const AccountAddressesPage = lazy(() => import('./pages/account/AccountAddressesPage'));
-const AccountProfilePage = lazy(() => import('./pages/account/AccountProfilePage'));
-const AccountVisitsPage = lazy(() => import('./pages/account/AccountVisitsPage'));
+const AccountPage = lazyWithRetry(() => import('./pages/account/AccountPage'));
+const AccountOrdersPage = lazyWithRetry(() => import('./pages/account/AccountOrdersPage'));
+const AccountOrderDetailPage = lazyWithRetry(() => import('./pages/account/AccountOrderDetailPage'));
+const AccountAdoptionsPage = lazyWithRetry(() => import('./pages/account/AccountAdoptionsPage'));
+const AccountAdoptionDetailPage = lazyWithRetry(() => import('./pages/account/AccountAdoptionDetailPage'));
+const AccountAddressesPage = lazyWithRetry(() => import('./pages/account/AccountAddressesPage'));
+const AccountProfilePage = lazyWithRetry(() => import('./pages/account/AccountProfilePage'));
+const AccountVisitsPage = lazyWithRetry(() => import('./pages/account/AccountVisitsPage'));
 
 // Admin
-const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
-const AdminGuard = lazy(() => import('./components/admin/AdminGuard'));
-const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
+const AdminDashboard = lazyWithRetry(() => import('./pages/admin/AdminDashboard'));
+const AdminGuard = lazyWithRetry(() => import('./components/admin/AdminGuard'));
+const ResetPasswordPage = lazyWithRetry(() => import('./pages/auth/ResetPasswordPage'));
 
 // 404
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 
 const router = isAdminDomain()
   ? createBrowserRouter([
       {
         path: '/',
         element: <Layout />,
+        errorElement: <RouteErrorFallback />,
         children: [
           {
             index: true,
@@ -102,6 +179,7 @@ const router = isAdminDomain()
   {
     path: '/',
     element: <Layout />,
+    errorElement: <RouteErrorFallback />,
     children: [
       {
         index: true,
