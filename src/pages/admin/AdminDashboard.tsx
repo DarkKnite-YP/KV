@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { SEO } from '../../components/ui/SEO';
 import { Badge, Button, BrandLogo } from '../../components/ui';
@@ -142,7 +142,34 @@ export default function AdminDashboard() {
   const [confirmRefundOrderId, setConfirmRefundOrderId] = useState<string | null>(null);
   const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState<string | null>(null);
   const [dispatchData, setDispatchData] = useState({ courier: 'Blue Dart', trackingNumber: '', dispatchDate: new Date().toISOString().split('T')[0] });
-  const [selectedOrderForPackingSlip, setSelectedOrderForPackingSlip] = useState<HarvestOrderItem | null>(null);
+  const [printMode, setPrintMode] = useState<
+    | null
+    | { type: 'packing-slip'; order: HarvestOrderItem }
+    | { type: 'trees-registry' }
+    | { type: 'orders-list' }
+    | { type: 'visits-list' }
+    | { type: 'enquiries-list' }
+  >(null);
+
+  useEffect(() => {
+    const handleAfterPrint = () => setPrintMode(null);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => window.removeEventListener('afterprint', handleAfterPrint);
+  }, []);
+
+  function triggerPrint(
+    mode:
+      | { type: 'packing-slip'; order: HarvestOrderItem }
+      | { type: 'trees-registry' }
+      | { type: 'orders-list' }
+      | { type: 'visits-list' }
+      | { type: 'enquiries-list' }
+  ) {
+    setPrintMode(mode);
+    setTimeout(() => {
+      window.print();
+    }, 180);
+  }
 
   // Visit Reschedule Modal
   const [selectedVisitForReschedule, setSelectedVisitForReschedule] = useState<OrchardVisitItem | null>(null);
@@ -320,54 +347,96 @@ export default function AdminDashboard() {
   }
 
   // Export CSV Functions
+  function csvCell(val: string | number | null | undefined): string {
+    const str = val === null || val === undefined ? '' : String(val);
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
   function exportTreesCSV() {
     const headers = ['Tree ID', 'Variety', 'Location', 'Status', 'Adoption Fee (INR)', 'Guarantee (kg)', 'Adopter Name', 'Adopter Phone'];
-    const rows = trees.map((t) => [
-      t.tree_id,
-      t.variety,
-      `"${t.location_description}"`,
-      t.status,
-      (t.adoption_fee || pricingConfig.price) / 100,
-      t.min_guarantee_kg,
-      t.adopter_info ? `"${t.adopter_info.name}"` : 'None',
-      t.adopter_info ? `"${t.adopter_info.phone}"` : 'None',
-    ]);
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    downloadBlob(csvContent, `kesari_van_tree_registry_${Date.now()}.csv`, 'text/csv');
+    const rows = filteredTrees.map((t) => {
+      const isAssigned = t.status !== 'available';
+      const adopterName = isAssigned ? (t.adopter_info?.name || t.adopter_name || 'None') : 'None';
+      const adopterPhone = isAssigned ? (t.adopter_info?.phone || t.adopter_phone || 'None') : 'None';
+      return [
+        csvCell(t.tree_id),
+        csvCell(t.variety),
+        csvCell(t.location_description),
+        csvCell(t.status),
+        csvCell((t.adoption_fee || pricingConfig.price) / 100),
+        csvCell(t.min_guarantee_kg),
+        csvCell(adopterName),
+        csvCell(adopterPhone),
+      ];
+    });
+    const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    downloadBlob(csvContent, `kesari_van_tree_registry_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
   }
 
   function exportOrdersCSV() {
     const headers = ['Order Number', 'Date', 'Customer Name', 'Phone', 'Type of Collection', 'Quantity', 'Total (INR)', 'Status', 'Payment', 'Courier', 'Tracking', 'Customer Notes'];
-    const rows = orders.map((o) => [
-      o.order_number,
-      o.order_date.split('T')[0],
-      `"${o.customer_name}"`,
-      `"${o.phone}"`,
-      `"${o.items_summary || o.collection_type || 'Gir Kesar'}"`,
-      o.quantity || o.items_count || 1,
-      o.total_amount / 100,
-      o.status,
-      o.payment_status,
-      o.courier_name || 'N/A',
-      o.tracking_number || 'N/A',
-      `"${o.notes || ''}"`,
+    const rows = filteredOrders.map((o) => [
+      csvCell(o.order_number),
+      csvCell(o.order_date.split('T')[0]),
+      csvCell(o.customer_name),
+      csvCell(o.phone),
+      csvCell(o.items_summary || o.collection_type || 'Gir Kesar'),
+      csvCell(o.quantity || o.items_count || 1),
+      csvCell(o.total_amount / 100),
+      csvCell(o.status),
+      csvCell(o.payment_status),
+      csvCell(o.courier_name || 'N/A'),
+      csvCell(o.tracking_number || 'N/A'),
+      csvCell(o.notes || ''),
     ]);
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    downloadBlob(csvContent, `kesari_van_orders_${Date.now()}.csv`, 'text/csv');
+    const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    downloadBlob(csvContent, `kesari_van_orders_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
+  }
+
+  function exportVisitsCSV() {
+    const headers = ['Request #', 'Visitor Name', 'Phone', 'Email', 'Preferred Date', 'Guests', 'Status', 'Message'];
+    const rows = filteredVisits.map((v) => [
+      csvCell(v.request_number),
+      csvCell(v.name),
+      csvCell(v.phone),
+      csvCell(v.email || ''),
+      csvCell(v.preferred_date),
+      csvCell(v.number_of_visitors),
+      csvCell(v.status),
+      csvCell(v.message || ''),
+    ]);
+    const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    downloadBlob(csvContent, `kesari_van_visits_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
+  }
+
+  function exportEnquiriesCSV() {
+    const headers = ['Reference #', 'Date', 'Name', 'Phone', 'Email', 'Category', 'Status', 'Message'];
+    const rows = filteredEnquiries.map((e) => [
+      csvCell(e.reference_number),
+      csvCell(e.created_at?.split('T')[0] || ''),
+      csvCell(e.name),
+      csvCell(e.phone),
+      csvCell(e.email || ''),
+      csvCell(e.category),
+      csvCell(e.status),
+      csvCell(e.message),
+    ]);
+    const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    downloadBlob(csvContent, `kesari_van_enquiries_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
   }
 
   function exportInventoryCSV() {
     const headers = ['Item Name', 'SKU', 'Category', 'Stock Qty', 'Min Threshold', 'Unit'];
     const rows = packaging.map((p) => [
-      `"${p.name}"`,
-      p.sku,
-      p.category,
-      p.current_stock,
-      p.min_threshold,
-      p.unit,
+      csvCell(p.name),
+      csvCell(p.sku),
+      csvCell(p.category),
+      csvCell(p.current_stock),
+      csvCell(p.min_threshold),
+      csvCell(p.unit),
     ]);
-    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
-    downloadBlob(csvContent, `kesari_van_packaging_inventory_${Date.now()}.csv`, 'text/csv');
+    const csvContent = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    downloadBlob(csvContent, `kesari_van_packaging_inventory_${Date.now()}.csv`, 'text/csv;charset=utf-8;');
   }
 
   function downloadBlob(content: string, filename: string, mimeType: string) {
@@ -379,7 +448,7 @@ export default function AdminDashboard() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
@@ -390,71 +459,197 @@ export default function AdminDashboard() {
         noIndex
       />
 
-      {/* Print-only Packing Slip View */}
-      {selectedOrderForPackingSlip && (
+      {/* Print-only Views (Packing Slip / Registry / Orders / Visits / Enquiries) */}
+      {printMode && (
         <div className="hidden print:block fixed inset-0 bg-white p-8 font-body text-charcoal z-[9999]">
           <div className="border-b-2 border-charcoal pb-4 mb-6 flex justify-between items-start">
             <div>
               <img src="/logo-dark.svg" alt="Kesari Van" className="h-14 w-auto mb-2 object-contain" />
               <p className="text-xs text-charcoal/70">Authentic Gir Kesar Mango Orchard</p>
               <p className="text-xs text-charcoal/70">Umbhel, Kamrej, Surat, Gujarat — 394150</p>
-              <p className="text-xs text-charcoal/70">WhatsApp / Phone: +91 94091 16104</p>
+              <p className="text-xs text-charcoal/70">Care: care@kesarivan.in · Phone: +91 94091 16104</p>
             </div>
             <div className="text-right">
-              <span className="text-xl font-bold uppercase tracking-wider block">PACKING SLIP & DISPATCH NOTE</span>
-              <p className="text-sm font-semibold mt-1">Order #{selectedOrderForPackingSlip.order_number}</p>
-              <p className="text-xs text-charcoal/60">Date: {formatDate(selectedOrderForPackingSlip.order_date)}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-8 mb-6 p-4 bg-charcoal/5 rounded border border-charcoal/20 text-xs">
-            <div>
-              <p className="font-bold text-charcoal mb-1 uppercase tracking-wide">Ship To (Customer):</p>
-              <p className="font-semibold text-sm">{selectedOrderForPackingSlip.customer_name}</p>
-              <p>{selectedOrderForPackingSlip.delivery_address.line1}</p>
-              <p>{selectedOrderForPackingSlip.delivery_address.city}, {selectedOrderForPackingSlip.delivery_address.state} — {selectedOrderForPackingSlip.delivery_address.pincode}</p>
-              <p className="mt-1 font-semibold">Contact: {selectedOrderForPackingSlip.phone}</p>
-              {selectedOrderForPackingSlip.email && <p>Email: {selectedOrderForPackingSlip.email}</p>}
-            </div>
-            <div>
-              <p className="font-bold text-charcoal mb-1 uppercase tracking-wide">Dispatch Coordinates:</p>
-              <p><strong>Courier:</strong> {selectedOrderForPackingSlip.courier_name || 'Express Courier Partner'}</p>
-              <p><strong>Tracking No:</strong> {selectedOrderForPackingSlip.tracking_number || 'Awaiting dispatch scan'}</p>
-              <p><strong>Payment Status:</strong> {selectedOrderForPackingSlip.payment_status.toUpperCase()}</p>
-              {selectedOrderForPackingSlip.notes && (
-                <p className="mt-2 text-xs italic bg-white p-2 border border-charcoal/10 rounded">
-                  <strong>Notes:</strong> {selectedOrderForPackingSlip.notes}
+              <span className="text-xl font-bold uppercase tracking-wider block">
+                {printMode.type === 'packing-slip' && 'PACKING SLIP & DISPATCH NOTE'}
+                {printMode.type === 'trees-registry' && '100-TREE REGISTRY REPORT'}
+                {printMode.type === 'orders-list' && 'HARVEST ORDERS REPORT'}
+                {printMode.type === 'visits-list' && 'ORCHARD VISITS REPORT'}
+                {printMode.type === 'enquiries-list' && 'CUSTOMER ENQUIRIES REPORT'}
+              </span>
+              {printMode.type === 'packing-slip' ? (
+                <>
+                  <p className="text-sm font-semibold mt-1">Order #{printMode.order.order_number}</p>
+                  <p className="text-xs text-charcoal/60">Date: {formatDate(printMode.order.order_date)}</p>
+                </>
+              ) : (
+                <p className="text-xs text-charcoal/60 mt-1">
+                  Generated: {formatDate(new Date().toISOString())}
                 </p>
               )}
             </div>
           </div>
 
-          <table className="w-full text-left text-xs mb-8 border border-charcoal/20">
-            <thead className="bg-charcoal/10 border-b border-charcoal/20">
-              <tr>
-                <th className="py-2.5 px-3">Item Description</th>
-                <th className="py-2.5 px-3 text-center">Quantity</th>
-                <th className="py-2.5 px-3 text-right">Handling Note</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/10">
-              <tr>
-                <td className="py-3 px-3 font-semibold">{selectedOrderForPackingSlip.items_summary}</td>
-                <td className="py-3 px-3 text-center">{selectedOrderForPackingSlip.items_count} Box(es)</td>
-                <td className="py-3 px-3 text-right text-xs">Perishable Fruit · Handle with Extreme Care</td>
-              </tr>
-            </tbody>
-          </table>
+          {printMode.type === 'packing-slip' && (
+            <>
+              <div className="grid grid-cols-2 gap-8 mb-6 p-4 bg-charcoal/5 rounded border border-charcoal/20 text-xs">
+                <div>
+                  <p className="font-bold text-charcoal mb-1 uppercase tracking-wide">Ship To (Customer):</p>
+                  <p className="font-semibold text-sm">{printMode.order.customer_name}</p>
+                  <p>{printMode.order.delivery_address?.line1}</p>
+                  <p>{printMode.order.delivery_address?.city}, {printMode.order.delivery_address?.state} — {printMode.order.delivery_address?.pincode}</p>
+                  <p className="mt-1 font-semibold">Contact: {printMode.order.phone}</p>
+                  {printMode.order.email && <p>Email: {printMode.order.email}</p>}
+                </div>
+                <div>
+                  <p className="font-bold text-charcoal mb-1 uppercase tracking-wide">Dispatch Coordinates:</p>
+                  <p><strong>Courier:</strong> {printMode.order.courier_name || 'Express Courier Partner'}</p>
+                  <p><strong>Tracking No:</strong> {printMode.order.tracking_number || 'Awaiting dispatch scan'}</p>
+                  <p><strong>Payment Status:</strong> {printMode.order.payment_status.toUpperCase()}</p>
+                  {printMode.order.notes && (
+                    <p className="mt-2 text-xs italic bg-white p-2 border border-charcoal/10 rounded">
+                      <strong>Notes:</strong> {printMode.order.notes}
+                    </p>
+                  )}
+                </div>
+              </div>
 
-          <div className="border-t border-charcoal/20 pt-4 text-xs space-y-2">
-            <p className="font-semibold text-deep-forest">Farm Unpacking Instructions for Customer:</p>
-            <p>1. Open outer box immediately upon arrival in a well-ventilated room.</p>
-            <p>2. Keep mangoes nestled in grass/wood-wool until they turn golden saffron and release sweet fragrance.</p>
-            <p>3. Do NOT refrigerate unripe mangoes. Chill only 30 minutes before cutting once fully ripe.</p>
-          </div>
+              <table className="w-full text-left text-xs mb-8 border border-charcoal/20">
+                <thead className="bg-charcoal/10 border-b border-charcoal/20">
+                  <tr>
+                    <th className="py-2.5 px-3">Item Description</th>
+                    <th className="py-2.5 px-3 text-center">Quantity</th>
+                    <th className="py-2.5 px-3 text-right">Handling Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-charcoal/10">
+                  <tr>
+                    <td className="py-3 px-3 font-semibold">{printMode.order.items_summary}</td>
+                    <td className="py-3 px-3 text-center">{printMode.order.items_count} Box(es)</td>
+                    <td className="py-3 px-3 text-right text-xs">Perishable Fruit · Handle with Extreme Care</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div className="border-t border-charcoal/20 pt-4 text-xs space-y-2">
+                <p className="font-semibold text-deep-forest">Farm Unpacking Instructions for Customer:</p>
+                <p>1. Open outer box immediately upon arrival in a well-ventilated room.</p>
+                <p>2. Keep mangoes nestled in grass/wood-wool until they turn golden saffron and release sweet fragrance.</p>
+                <p>3. Do NOT refrigerate unripe mangoes. Chill only 30 minutes before cutting once fully ripe.</p>
+              </div>
+            </>
+          )}
+
+          {printMode.type === 'trees-registry' && (
+            <table className="w-full text-left text-[11px] border border-charcoal/20">
+              <thead className="bg-charcoal/10 border-b border-charcoal/20">
+                <tr>
+                  <th className="py-2 px-2">Tree ID</th>
+                  <th className="py-2 px-2">Location</th>
+                  <th className="py-2 px-2">Status</th>
+                  <th className="py-2 px-2">Fee</th>
+                  <th className="py-2 px-2">Adopter</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-charcoal/10">
+                {filteredTrees.map((t) => (
+                  <tr key={t.tree_id}>
+                    <td className="py-1.5 px-2 font-semibold">{t.tree_id}</td>
+                    <td className="py-1.5 px-2">{t.location_description}</td>
+                    <td className="py-1.5 px-2 uppercase">{t.status}</td>
+                    <td className="py-1.5 px-2">{formatPrice(t.adoption_fee || pricingConfig.price)}</td>
+                    <td className="py-1.5 px-2">
+                      {t.status !== 'available' ? (t.adopter_info?.name || t.adopter_name || '—') : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {printMode.type === 'orders-list' && (
+            <table className="w-full text-left text-[11px] border border-charcoal/20">
+              <thead className="bg-charcoal/10 border-b border-charcoal/20">
+                <tr>
+                  <th className="py-2 px-2">Order #</th>
+                  <th className="py-2 px-2">Date</th>
+                  <th className="py-2 px-2">Customer</th>
+                  <th className="py-2 px-2">Collection</th>
+                  <th className="py-2 px-2">Qty</th>
+                  <th className="py-2 px-2">Total</th>
+                  <th className="py-2 px-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-charcoal/10">
+                {filteredOrders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="py-1.5 px-2 font-semibold">{o.order_number}</td>
+                    <td className="py-1.5 px-2">{formatDateShort(o.order_date)}</td>
+                    <td className="py-1.5 px-2">{o.customer_name} ({o.phone})</td>
+                    <td className="py-1.5 px-2">{o.items_summary || o.collection_type}</td>
+                    <td className="py-1.5 px-2">{o.quantity || o.items_count || 1}</td>
+                    <td className="py-1.5 px-2">{formatPrice(o.total_amount)}</td>
+                    <td className="py-1.5 px-2 uppercase">{o.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {printMode.type === 'visits-list' && (
+            <table className="w-full text-left text-[11px] border border-charcoal/20">
+              <thead className="bg-charcoal/10 border-b border-charcoal/20">
+                <tr>
+                  <th className="py-2 px-2">Request #</th>
+                  <th className="py-2 px-2">Visitor</th>
+                  <th className="py-2 px-2">Phone</th>
+                  <th className="py-2 px-2">Preferred Date</th>
+                  <th className="py-2 px-2">Guests</th>
+                  <th className="py-2 px-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-charcoal/10">
+                {filteredVisits.map((v) => (
+                  <tr key={v.id}>
+                    <td className="py-1.5 px-2 font-semibold">{v.request_number}</td>
+                    <td className="py-1.5 px-2">{v.name}</td>
+                    <td className="py-1.5 px-2">{v.phone}</td>
+                    <td className="py-1.5 px-2">{formatDate(v.preferred_date)}</td>
+                    <td className="py-1.5 px-2">{v.number_of_visitors}</td>
+                    <td className="py-1.5 px-2 uppercase">{v.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {printMode.type === 'enquiries-list' && (
+            <table className="w-full text-left text-[11px] border border-charcoal/20">
+              <thead className="bg-charcoal/10 border-b border-charcoal/20">
+                <tr>
+                  <th className="py-2 px-2">Ref #</th>
+                  <th className="py-2 px-2">Customer</th>
+                  <th className="py-2 px-2">Category</th>
+                  <th className="py-2 px-2">Message</th>
+                  <th className="py-2 px-2">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-charcoal/10">
+                {filteredEnquiries.map((e) => (
+                  <tr key={e.id}>
+                    <td className="py-1.5 px-2 font-semibold">{e.reference_number}</td>
+                    <td className="py-1.5 px-2">{e.name} ({e.phone})</td>
+                    <td className="py-1.5 px-2">{e.category}</td>
+                    <td className="py-1.5 px-2">{e.message}</td>
+                    <td className="py-1.5 px-2 uppercase">{e.status}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
 
           <div className="mt-8 text-center border-t border-charcoal/15 pt-4 text-[11px] text-charcoal/50">
-            Thank you for choosing mangoes grown with honesty at Kesari Van Orchard.
+            Kesari Van Orchard · Umbhel, Kamrej, Surat · https://kesarivan.in
           </div>
         </div>
       )}
@@ -1008,7 +1203,7 @@ export default function AdminDashboard() {
                   <Button onClick={exportTreesCSV} variant="outline" size="sm">
                     <Download className="w-3.5 h-3.5 mr-1" /> Export CSV
                   </Button>
-                  <Button onClick={() => window.print()} variant="outline" size="sm">
+                  <Button onClick={() => triggerPrint({ type: 'trees-registry' })} variant="outline" size="sm">
                     <Printer className="w-3.5 h-3.5 mr-1" /> Print Registry
                   </Button>
                 </div>
@@ -1350,7 +1545,7 @@ export default function AdminDashboard() {
                   <Button onClick={exportOrdersCSV} variant="outline" size="sm">
                     <Download className="w-3.5 h-3.5 mr-1" /> Export CSV
                   </Button>
-                  <Button onClick={() => window.print()} variant="outline" size="sm">
+                  <Button onClick={() => triggerPrint({ type: 'orders-list' })} variant="outline" size="sm">
                     <Printer className="w-3.5 h-3.5 mr-1" /> Print Orders List
                   </Button>
                 </div>
@@ -1454,10 +1649,7 @@ export default function AdminDashboard() {
 
                               {/* Print Packing Slip */}
                               <button
-                                onClick={() => {
-                                  setSelectedOrderForPackingSlip(order);
-                                  setTimeout(() => window.print(), 200);
-                                }}
+                                onClick={() => triggerPrint({ type: 'packing-slip', order })}
                                 className="p-1.5 text-charcoal/60 hover:text-orchard-green hover:bg-soft-sage/30 rounded"
                                 title="Print Packing Slip"
                               >
@@ -1618,9 +1810,14 @@ export default function AdminDashboard() {
                     Manage guest visit requests. Confirm dates, decline with notice, or restore previously cancelled requests.
                   </p>
                 </div>
-                <Button onClick={() => window.print()} variant="outline" size="sm">
-                  <Printer className="w-3.5 h-3.5 mr-1" /> Print Visits List
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button onClick={exportVisitsCSV} variant="outline" size="sm">
+                    <Download className="w-3.5 h-3.5 mr-1" /> Export CSV
+                  </Button>
+                  <Button onClick={() => triggerPrint({ type: 'visits-list' })} variant="outline" size="sm">
+                    <Printer className="w-3.5 h-3.5 mr-1" /> Print Visits List
+                  </Button>
+                </div>
               </div>
 
               {/* Search & Filter Bar */}
@@ -1760,9 +1957,14 @@ export default function AdminDashboard() {
                     Review incoming queries submitted via the contact form. Direct communication available via WhatsApp and email.
                   </p>
                 </div>
-                <Button onClick={() => window.print()} variant="outline" size="sm">
-                  <Printer className="w-3.5 h-3.5 mr-1" /> Print Enquiries
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button onClick={exportEnquiriesCSV} variant="outline" size="sm">
+                    <Download className="w-3.5 h-3.5 mr-1" /> Export CSV
+                  </Button>
+                  <Button onClick={() => triggerPrint({ type: 'enquiries-list' })} variant="outline" size="sm">
+                    <Printer className="w-3.5 h-3.5 mr-1" /> Print Enquiries
+                  </Button>
+                </div>
               </div>
 
               {/* Search & Filter Bar */}
@@ -2645,10 +2847,7 @@ export default function AdminDashboard() {
 
             <div className="flex gap-3 pt-2">
               <Button
-                onClick={() => {
-                  setSelectedOrderForPackingSlip(selectedOrderForView);
-                  setTimeout(() => window.print(), 200);
-                }}
+                onClick={() => triggerPrint({ type: 'packing-slip', order: selectedOrderForView })}
                 variant="outline"
                 size="sm"
                 fullWidth

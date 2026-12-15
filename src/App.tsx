@@ -356,17 +356,6 @@ const router = isAdminDomain()
           </Suspense>
         ),
       },
-      // Admin
-      {
-        path: 'admin/*',
-        element: (
-          <Suspense fallback={<PageLoading />}>
-            <AdminGuard>
-              <AdminDashboard />
-            </AdminGuard>
-          </Suspense>
-        ),
-      },
       // 404
       {
         path: '*',
