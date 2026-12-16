@@ -3,6 +3,7 @@ Allow: /
 
 Disallow: /admin
 Disallow: /account
+Disallow: /reset-password
 Disallow: /cart
 Disallow: /checkout
 Disallow: /adopt-a-tree/checkout
