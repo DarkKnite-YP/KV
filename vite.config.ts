@@ -9,7 +9,6 @@ export default defineConfig({
     react(),
   ],
   build: {
-    target: 'es2022',
     rolldownOptions: {
       output: {
         manualChunks(id) {
