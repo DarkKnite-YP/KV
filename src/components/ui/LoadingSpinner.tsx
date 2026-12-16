@@ -42,7 +42,7 @@ export function LoadingSpinner({
 
 export function PageLoading() {
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
+    <div className="flex items-center justify-center min-h-screen">
       <LoadingSpinner size="lg" />
     </div>
   );

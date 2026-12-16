@@ -83,8 +83,8 @@ function RouteErrorFallback() {
 
 // ─── Lazy-loaded pages ───
 
-// Core pages
-const HomePage = lazyWithRetry(() => import('./pages/HomePage'));
+// Core pages (keep HomePage eager so initial load has zero Suspense layout shift)
+import HomePage from './pages/HomePage';
 const OurStoryPage = lazyWithRetry(() => import('./pages/OurStoryPage'));
 const OrchardPage = lazyWithRetry(() => import('./pages/OrchardPage'));
 const FarmingPracticesPage = lazyWithRetry(() => import('./pages/FarmingPracticesPage'));

@@ -1,0 +1,107 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Kesari Van",
+    "identifier": "did:web:kesarivan.in",
+    "documentationUrl": "https://kesarivan.in/llms.txt",
+    "logoUrl": "https://kesarivan.in/kesari-tree-gold.png"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:kesarivan.in:docs:llms-txt",
+      "displayName": "Kesari Van Site Overview (llms.txt)",
+      "type": "text/markdown",
+      "url": "https://kesarivan.in/llms.txt",
+      "description": "Structured markdown guide to Kesari Van Gir Kesar mango collections, Season 2027 tree adoption, orchard visits, and store policies.",
+      "representativeQueries": [
+        "what is Kesari Van",
+        "where to buy authentic Gir Kesar mangoes from Surat",
+        "how does Kesari Van mango tree adoption work"
+      ]
+    },
+    {
+      "identifier": "urn:air:kesarivan.in:docs:sitemap",
+      "displayName": "Kesari Van XML Sitemap",
+      "type": "application/xml",
+      "url": "https://kesarivan.in/sitemap.xml",
+      "description": "Canonical index of all public storefront, tree adoption, orchard journal, and policy pages on kesarivan.in.",
+      "representativeQueries": [
+        "list all public pages on kesarivan.in",
+        "find Kesari Van mango product and policy URLs"
+      ]
+    },
+    {
+      "identifier": "urn:air:kesarivan.in:catalog:mangoes",
+      "displayName": "Seasonal Gir Kesar Mango Collections",
+      "type": "application/json",
+      "data": {
+        "catalogUrl": "https://kesarivan.in/shop",
+        "cultivar": "Gir Kesar",
+        "origin": "Umbhel, Kamrej, Surat, Gujarat, India",
+        "shippingStates": ["Gujarat", "Maharashtra", "Rajasthan", "Madhya Pradesh"],
+        "collections": [
+          {
+            "name": "Premium Kesar",
+            "slug": "premium-kesar",
+            "url": "https://kesarivan.in/shop/premium-kesar",
+            "weightKg": 10
+          },
+          {
+            "name": "Golden Kesar",
+            "slug": "golden-kesar",
+            "url": "https://kesarivan.in/shop/golden-kesar",
+            "weightKg": 10
+          },
+          {
+            "name": "Signature Harvest",
+            "slug": "signature-harvest",
+            "url": "https://kesarivan.in/shop/signature-harvest",
+            "mangoCount": 12,
+            "minFruitWeightGrams": 300
+          }
+        ]
+      },
+      "description": "Catalog of seasonal Gir Kesar mango boxes shipped directly from Kesari Van Orchard in Surat.",
+      "representativeQueries": [
+        "buy Gir Kesar mango box online",
+        "what mango collections does Kesari Van sell"
+      ]
+    },
+    {
+      "identifier": "urn:air:kesarivan.in:catalog:tree-adoption",
+      "displayName": "100-Tree Adoption Registry (Season 2027)",
+      "type": "application/json",
+      "data": {
+        "registryUrl": "https://kesarivan.in/adopt-a-tree",
+        "howItWorksUrl": "https://kesarivan.in/adopt-a-tree/how-it-works",
+        "termsUrl": "https://kesarivan.in/adoption-terms",
+        "season": "Season 2027",
+        "totalAdoptedTreesPool": 100,
+        "minimumGuaranteedHarvestKg": 25
+      },
+      "description": "Adopt a numbered Gir Kesar mango tree (KV-001 to KV-100) for Season 2027 with a 25 kg guaranteed harvest.",
+      "representativeQueries": [
+        "adopt a mango tree in Surat for 2027",
+        "what is included in Kesari Van tree adoption"
+      ]
+    },
+    {
+      "identifier": "urn:air:kesarivan.in:service:orchard-visit",
+      "displayName": "Orchard Visits & Customer Care",
+      "type": "application/json",
+      "data": {
+        "visitPageUrl": "https://kesarivan.in/visit",
+        "contactPageUrl": "https://kesarivan.in/contact",
+        "faqUrl": "https://kesarivan.in/faq",
+        "location": "Village Umbhel, Taluka Kamrej, District Surat, Gujarat 394325, India",
+        "mapsUrl": "https://maps.app.goo.gl/QHbDjSvz48TnoDmX7",
+        "supportEmail": "care@kesarivan.in"
+      },
+      "description": "Schedule a guided orchard visit in Kamrej, Surat or contact Kesari Van customer care.",
+      "representativeQueries": [
+        "schedule a visit to Kesari Van orchard in Surat",
+        "how to contact Kesari Van customer care"
+      ]
+    }
+  ]
+}

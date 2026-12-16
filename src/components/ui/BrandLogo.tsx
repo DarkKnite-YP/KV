@@ -34,6 +34,8 @@ export function BrandLogo({
       <img
         src={KESARI_TREE_DARK_DATA_URI}
         alt=""
+        width={48}
+        height={48}
         aria-hidden="true"
         className="w-full h-full object-contain select-none block"
       />
@@ -47,6 +49,8 @@ export function BrandLogo({
         <img
           src={tone === 'light' ? KESARI_TREE_GOLD_DATA_URI : KESARI_TREE_DARK_DATA_URI}
           alt="Kesari Van Tree"
+          width={40}
+          height={40}
           className="w-full h-full object-contain block"
         />
       </span>
