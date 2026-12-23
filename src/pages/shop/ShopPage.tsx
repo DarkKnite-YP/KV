@@ -39,11 +39,11 @@ export default function ShopPage() {
           className="mb-14"
         />
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8">
           {products.map((product) => (
             <Card key={product.id} hover padding="none" className="flex flex-col h-full bg-white border border-charcoal/10">
-              <div className="h-64 bg-soft-sage/30 relative flex items-center justify-center p-8 border-b border-charcoal/5">
-                <span className="text-7xl drop-shadow-sm select-none">🥭</span>
+              <div className="h-48 sm:h-64 bg-soft-sage/30 relative flex items-center justify-center p-6 sm:p-8 border-b border-charcoal/5">
+                <span className="text-6xl sm:text-7xl drop-shadow-sm select-none">🥭</span>
                 {product.is_bagged && (
                   <div className="absolute top-4 right-4">
                     <Badge variant="green" size="sm">Individually Bagged</Badge>
@@ -56,7 +56,7 @@ export default function ShopPage() {
                 </div>
               </div>
 
-              <div className="p-6 md:p-8 flex flex-col flex-1 justify-between space-y-6">
+              <div className="p-5 sm:p-6 md:p-8 flex flex-col flex-1 justify-between space-y-5 sm:space-y-6">
                 <div className="space-y-3">
                   <div className="flex items-baseline justify-between">
                     <h3 className="font-display text-2xl text-charcoal">{product.name}</h3>
@@ -108,7 +108,7 @@ export default function ShopPage() {
                     </Button>
                     <Link
                       to={`/shop/${product.slug}`}
-                      className="px-3 py-2 border border-charcoal/20 rounded-soft text-charcoal hover:bg-soft-sage/30 text-sm font-medium transition-colors"
+                      className="px-3.5 py-2.5 border border-charcoal/20 rounded-soft text-charcoal hover:bg-soft-sage/30 text-sm font-medium transition-colors whitespace-nowrap"
                       title="View details"
                     >
                       Details

@@ -66,7 +66,7 @@ export default function CartPage() {
             <div className="lg:col-span-7 space-y-4">
               <div className="bg-white rounded-softer shadow-card border border-charcoal/10 divide-y divide-charcoal/10 overflow-visible">
                 {lines.map((line) => (
-                  <div key={line.product.id} className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div key={line.product.id} className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4">
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-16 rounded-soft bg-soft-sage/40 flex items-center justify-center text-3xl flex-shrink-0">
                         🥭
@@ -87,26 +87,28 @@ export default function CartPage() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-6">
+                    <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-3 sm:gap-6">
                       <div className="flex items-center border border-charcoal/20 rounded-soft bg-white">
                         <button
                           onClick={() => updateQuantity(line.product.id, line.quantity - 1)}
-                          className="px-2.5 py-1 text-charcoal hover:bg-soft-sage/30 text-sm"
+                          className="px-3 py-1.5 text-charcoal hover:bg-soft-sage/30 text-sm"
+                          aria-label="Decrease quantity"
                         >
                           -
                         </button>
-                        <span className="px-3 py-1 font-body text-sm font-semibold">
+                        <span className="px-3 py-1.5 font-body text-sm font-semibold">
                           {line.quantity}
                         </span>
                         <button
                           onClick={() => updateQuantity(line.product.id, line.quantity + 1)}
-                          className="px-2.5 py-1 text-charcoal hover:bg-soft-sage/30 text-sm"
+                          className="px-3 py-1.5 text-charcoal hover:bg-soft-sage/30 text-sm"
+                          aria-label="Increase quantity"
                         >
                           +
                         </button>
                       </div>
 
-                      <div className="font-body font-bold text-sm text-charcoal min-w-[5rem] text-right">
+                      <div className="font-body font-bold text-sm text-charcoal min-w-[4.5rem] sm:min-w-[5rem] text-right">
                         {formatPrice(line.product.price * line.quantity)}
                       </div>
 

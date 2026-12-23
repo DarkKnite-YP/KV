@@ -80,12 +80,12 @@ export function Header() {
             </nav>
 
             {/* Utilities */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3">
               {/* Account / Login */}
               {user ? (
                 <Link
                   to="/account"
-                  className={`hidden md:flex items-center gap-2 p-2 rounded-full hover:bg-black/5 transition-colors ${textColor}`}
+                  className={`hidden md:inline-flex items-center justify-center gap-2 px-2.5 h-10 rounded-full hover:bg-black/5 transition-colors ${textColor}`}
                   aria-label="My Account"
                   title={`Account: ${profile?.first_name || 'User'}`}
                 >
@@ -97,7 +97,7 @@ export function Header() {
               ) : (
                 <button
                   onClick={() => setIsAuthOpen(true)}
-                  className={`hidden md:flex items-center gap-1.5 text-xs font-body font-semibold px-3 py-1.5 rounded-full border border-current hover:bg-black/5 transition-colors ${textColor}`}
+                  className={`hidden md:inline-flex items-center justify-center gap-1.5 text-xs font-body font-semibold px-3 py-1.5 rounded-full border border-current hover:bg-black/5 transition-colors ${textColor}`}
                 >
                   <User className="w-4 h-4" /> Sign In
                 </button>
@@ -106,7 +106,7 @@ export function Header() {
               {/* Cart with animated bounce/pulse on add */}
               <Link
                 to="/cart"
-                className={`relative p-2 rounded-full hover:bg-black/5 transition-colors ${textColor}`}
+                className={`relative inline-flex items-center justify-center w-10 h-10 rounded-full hover:bg-black/5 transition-colors ${textColor}`}
                 aria-label={`Cart (${totalItems} items)`}
               >
                 <motion.span
@@ -114,7 +114,7 @@ export function Header() {
                   initial={lastAddedEvent ? { scale: 1 } : false}
                   animate={lastAddedEvent ? { scale: [1, 1.32, 0.92, 1.08, 1], rotate: [0, -10, 10, -4, 0] } : undefined}
                   transition={{ duration: 0.45, ease: 'easeOut' }}
-                  className="inline-flex"
+                  className="inline-flex items-center justify-center"
                 >
                   <ShoppingBag className="w-5 h-5" />
                 </motion.span>
@@ -126,7 +126,7 @@ export function Header() {
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0.65, opacity: 0 }}
                       transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-                      className="absolute -top-0.5 -right-0.5 bg-dawn-gold text-deep-forest text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full shadow-sm"
+                      className="absolute top-0.5 right-0.5 bg-dawn-gold text-deep-forest text-[10px] leading-none font-bold w-[18px] h-[18px] flex items-center justify-center rounded-full shadow-sm"
                     >
                       {totalItems > 9 ? '9+' : totalItems}
                     </motion.span>
@@ -137,7 +137,7 @@ export function Header() {
               {/* Mobile Menu Toggle */}
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className={`lg:hidden p-2 rounded-full hover:bg-black/5 transition-colors ${textColor}`}
+                className={`lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full hover:bg-black/5 transition-colors ${textColor}`}
                 aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={isMenuOpen}
               >

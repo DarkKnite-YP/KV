@@ -20,13 +20,13 @@ export default {
         'body': ['Manrope', 'system-ui', 'sans-serif'],
       },
       fontSize: {
-        'hero': ['clamp(2.5rem, 5vw, 4.5rem)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
-        'section': ['clamp(2rem, 4vw, 3.5rem)', { lineHeight: '1.15', letterSpacing: '-0.01em' }],
-        'subtitle': ['clamp(1.25rem, 2.5vw, 1.75rem)', { lineHeight: '1.3' }],
+        'hero': ['clamp(2.15rem, 5vw, 4.5rem)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
+        'section': ['clamp(1.75rem, 4vw, 3.5rem)', { lineHeight: '1.15', letterSpacing: '-0.01em' }],
+        'subtitle': ['clamp(1.15rem, 2.5vw, 1.75rem)', { lineHeight: '1.3' }],
       },
       spacing: {
-        'section': 'clamp(4rem, 8vw, 8rem)',
-        'section-sm': 'clamp(3rem, 6vw, 6rem)',
+        'section': 'clamp(3rem, 8vw, 8rem)',
+        'section-sm': 'clamp(2.25rem, 6vw, 6rem)',
       },
       maxWidth: {
         'content': '72rem',

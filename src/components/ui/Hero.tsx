@@ -30,9 +30,9 @@ export function Hero({
   className = '',
 }: HeroProps) {
   const heightClasses = {
-    default: 'min-h-[70vh] md:min-h-[80vh]',
-    large: 'min-h-[85vh] md:min-h-[90vh]',
-    small: 'min-h-[50vh] md:min-h-[60vh]',
+    default: 'min-h-[68svh] md:min-h-[80vh]',
+    large: 'min-h-[78svh] sm:min-h-[85vh] md:min-h-[90vh]',
+    small: 'min-h-[48svh] md:min-h-[60vh]',
   };
 
   const alignClasses = {
@@ -74,7 +74,7 @@ export function Hero({
 
       {/* Content */}
       <Container
-        className={`relative z-10 flex flex-col ${alignClasses[align]} justify-center py-24 md:py-32`}
+        className={`relative z-10 flex flex-col ${alignClasses[align]} justify-center pt-24 pb-16 sm:py-24 md:py-32`}
       >
         {eyebrow && (
           <p className="font-body text-xs md:text-sm font-medium tracking-[0.2em] uppercase text-dawn-gold mb-4 md:mb-6">
@@ -93,13 +93,17 @@ export function Hero({
         )}
 
         {(primaryCTA || secondaryCTA) && (
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-8 md:mt-10">
+          <div
+            className={`flex flex-col sm:flex-row gap-3 sm:gap-4 mt-7 md:mt-10 w-full sm:w-auto max-w-xs sm:max-w-none ${
+              align === 'center' ? 'mx-auto sm:mx-0' : ''
+            }`}
+          >
             {primaryCTA && (
               <Button
                 href={primaryCTA.href}
                 variant="gold"
                 size="lg"
-                className="shadow-elevated hover:scale-[1.02] transition-transform"
+                className="w-full sm:w-auto shadow-elevated hover:scale-[1.02] transition-transform"
               >
                 {primaryCTA.label}
               </Button>
@@ -109,7 +113,7 @@ export function Hero({
                 href={secondaryCTA.href}
                 variant="outline-white"
                 size="lg"
-                className="shadow-sm hover:scale-[1.02] transition-transform"
+                className="w-full sm:w-auto shadow-sm hover:scale-[1.02] transition-transform"
               >
                 {secondaryCTA.label}
               </Button>
