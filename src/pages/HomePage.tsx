@@ -321,7 +321,25 @@ export default function HomePage() {
         </div>
       </Section>
 
-      {/* 8. Closing Brand Statement */}
+      {/* 8. Origin: From Sugarcane to Mango Trees */}
+      <Section background="forest" padding="default">
+        <div className="max-w-3xl mx-auto text-center space-y-4 sm:space-y-6 text-white">
+          <Badge variant="gold" size="sm">Our Transformation</Badge>
+          <h2 className="font-display text-section sm:text-hero text-white">
+            From sugarcane fields to a future rooted in mango trees.
+          </h2>
+          <p className="font-body text-sm sm:text-base md:text-lg text-white/85 leading-relaxed">
+            In October 2023, we made a conscious choice to heal this land in Umbhel, Kamrej. We turned away from water-depleting sugarcane monoculture to build a permanent, biodiverse sanctuary of over 900 Gir Kesar trees.
+          </p>
+          <div className="pt-2 sm:pt-4">
+            <Button href="/our-story" variant="outline-white" className="w-full sm:w-auto">
+              Read Our Story
+            </Button>
+          </div>
+        </div>
+      </Section>
+
+      {/* 9. Closing Brand Statement */}
       <Section background="green" padding="default">
         <div className="max-w-2xl mx-auto text-center space-y-4 sm:space-y-6 text-white">
           <p className="font-display text-xl sm:text-2xl md:text-3xl text-dawn-gold italic">
@@ -336,24 +354,6 @@ export default function HomePage() {
           <div className="pt-2 sm:pt-4">
             <Button href="/shop" variant="gold" size="lg" className="w-full sm:w-auto">
               Explore Our Mangoes
-            </Button>
-          </div>
-        </div>
-      </Section>
-
-      {/* 9. Origin: From Sugarcane to Mango Trees (Bottom Section) */}
-      <Section background="forest" padding="default" className="border-b border-white/10">
-        <div className="max-w-3xl mx-auto text-center space-y-4 sm:space-y-6 text-white">
-          <Badge variant="gold" size="sm">Our Transformation</Badge>
-          <h2 className="font-display text-section sm:text-hero text-white">
-            From sugarcane fields to a future rooted in mango trees.
-          </h2>
-          <p className="font-body text-sm sm:text-base md:text-lg text-white/85 leading-relaxed">
-            In October 2023, we made a conscious choice to heal this land in Umbhel, Kamrej. We turned away from water-depleting sugarcane monoculture to build a permanent, biodiverse sanctuary of over 900 Gir Kesar trees.
-          </p>
-          <div className="pt-2 sm:pt-4">
-            <Button href="/our-story" variant="outline-white" className="w-full sm:w-auto">
-              Read Our Story
             </Button>
           </div>
         </div>
