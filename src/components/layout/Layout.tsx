@@ -4,6 +4,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { ScrollToTop } from './ScrollToTop';
 import { CartToast } from '../shop/CartToast';
+import { GoogleOneTap } from '../auth/GoogleOneTap';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../stores/authStore';
 import { useCartStore } from '../../stores/cartStore';
@@ -14,7 +15,7 @@ import { isAdminDomain } from '../../lib/domain';
 export function Layout() {
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin') || isAdminDomain();
-  const { setUser, setSession, setProfile } = useAuthStore();
+  const { setUser, setSession, setProfile, setLoading } = useAuthStore();
 
   useEffect(() => {
     // 1. Initial Data Sync from Supabase if configured
@@ -66,11 +67,13 @@ export function Layout() {
             created_at: dbProfile?.created_at || session.user.created_at || new Date().toISOString(),
             updated_at: dbProfile?.updated_at || new Date().toISOString(),
           });
+          setLoading(false);
           if (isRealSupabaseConfigured()) {
             syncFromSupabase();
           }
         } else {
           setProfile(null);
+          setLoading(false);
           // Complete client-end wipe when logged out
           useCartStore.getState().clearCart();
           useOrchardStore.setState({ orders: [], visits: [], enquiries: [], inventoryLogs: [], activityLogs: [] });
@@ -96,6 +99,7 @@ export function Layout() {
         <Outlet />
       </main>
       {!isAdmin && <CartToast />}
+      {!isAdmin && <GoogleOneTap />}
       {!isAdmin && <Footer />}
     </div>
   );
