@@ -130,7 +130,7 @@ export default function ShippingPage() {
             <div className="space-y-3">
               <h3 className="font-display text-2xl text-charcoal">6. In-Transit Damage Reporting</h3>
               <p>
-                If your crate arrives with visible transit crushing or damaged fruit, photograph the parcel exterior and affected mangoes immediately and report it to <strong>care@kesarivan.in</strong> or our WhatsApp helpline within <strong>24 hours of delivery</strong>. We will review and provide a fair resolution under our Refund Policy.
+                If your crate arrives with visible transit crushing or damaged fruit, photograph the parcel exterior and affected mangoes immediately and report it to <strong>care@kesarivan.in</strong> or our WhatsApp helpline (<a href="https://wa.me/919574107180" target="_blank" rel="noopener noreferrer" className="underline hover:text-orchard-green">+91 9574107180</a>) within <strong>24 hours of delivery</strong>. We will review and provide a fair resolution under our Refund Policy.
               </p>
             </div>
           </div>

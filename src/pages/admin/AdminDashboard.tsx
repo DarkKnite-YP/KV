@@ -468,7 +468,7 @@ export default function AdminDashboard() {
               <img src="/logo-dark.svg" alt="Kesari Van" className="h-14 w-auto mb-2 object-contain" />
               <p className="text-xs text-charcoal/70">Authentic Gir Kesar Mango Orchard</p>
               <p className="text-xs text-charcoal/70">Umbhel, Kamrej, Surat, Gujarat — 394150</p>
-              <p className="text-xs text-charcoal/70">Care: care@kesarivan.in · Phone: +91 94091 16104</p>
+              <p className="text-xs text-charcoal/70">Care: care@kesarivan.in · Phone: +91 9574107180</p>
             </div>
             <div className="text-right">
               <span className="text-xl font-bold uppercase tracking-wider block">

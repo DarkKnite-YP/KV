@@ -26,6 +26,12 @@ export function Footer() {
                 A mango orchard in Surat, Gujarat. Growing Gir Kesar with care,
                 season by season.
               </p>
+              <a
+                href={BRAND.phoneHref}
+                className="inline-block font-body text-sm text-white/75 hover:text-dawn-gold transition-colors mt-4"
+              >
+                {BRAND.phone}
+              </a>
             </div>
 
             {/* Explore */}

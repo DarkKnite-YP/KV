@@ -12,9 +12,9 @@ export interface ProductGalleryImage {
 export const PRODUCT_GALLERIES: Record<string, ProductGalleryImage[]> = {
   'premium-kesar': [
     {
-      url: '/images/products/premium-kesar-1.jpg',
-      alt: 'Gir Kesar mango growing on the tree at Kesari Van orchard',
-      caption: 'Hand-selected Gir Kesar on the branch',
+      url: '/images/products/golden-kesar-1.jpg',
+      alt: 'Pair of Gir Kesar mangoes growing on the branch at Kesari Van orchard',
+      caption: 'Hand-selected Gir Kesar pair on the branch',
     },
     {
       url: '/images/products/kesar-crate-10kg.jpg',
@@ -34,9 +34,9 @@ export const PRODUCT_GALLERIES: Record<string, ProductGalleryImage[]> = {
   ],
   'golden-kesar': [
     {
-      url: '/images/products/golden-kesar-1.jpg',
-      alt: 'Pair of Gir Kesar mangoes growing on the branch at Kesari Van orchard',
-      caption: 'Tree-ripened Golden Kesar pair at Kesari Van',
+      url: '/images/products/signature-harvest-1.jpg',
+      alt: 'Sunlit Gir Kesar mango hanging in front of Kesari Van orchard rows',
+      caption: 'Tree-ripened Golden Kesar at Kesari Van',
     },
     {
       url: '/images/products/golden-bagged-tree.jpg',
@@ -56,8 +56,8 @@ export const PRODUCT_GALLERIES: Record<string, ProductGalleryImage[]> = {
   ],
   'signature-harvest': [
     {
-      url: '/images/products/signature-harvest-1.jpg',
-      alt: 'Sunlit Gir Kesar mango hanging in front of Kesari Van orchard rows',
+      url: '/images/products/premium-kesar-1.jpg',
+      alt: 'Gir Kesar mango growing on the tree at Kesari Van orchard',
       caption: 'Signature Harvest selection on the tree',
     },
     {

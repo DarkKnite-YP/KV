@@ -79,7 +79,7 @@ export default function RefundPolicyPage() {
             <div className="space-y-3">
               <h3 className="font-display text-2xl text-charcoal">6. Contact for Claims</h3>
               <p>
-                For all cancellation and refund inquiries, email <strong>care@kesarivan.in</strong> with your order ID or call our helpline during farm office hours (9:00 AM – 6:00 PM IST).
+                For all cancellation and refund inquiries, email <strong>care@kesarivan.in</strong> with your order ID or call our helpline at <a href="tel:+919574107180" className="font-semibold underline hover:text-orchard-green">+91 9574107180</a> during farm office hours (9:00 AM – 6:00 PM IST).
               </p>
             </div>
           </div>

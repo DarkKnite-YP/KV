@@ -3,7 +3,7 @@ import { Hero, Section, Button, Input, Textarea, Select, Badge } from '../compon
 import { SEO } from '../components/ui/SEO';
 import { CONTACT_CATEGORIES, BRAND } from '../lib/constants';
 import { isValidMobile } from '../lib/utils';
-import { MapPin, Mail, CheckCircle2, MessageCircle, User, ShieldCheck, Loader2, ExternalLink } from 'lucide-react';
+import { MapPin, Mail, Phone, CheckCircle2, MessageCircle, User, ShieldCheck, Loader2, ExternalLink } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import { useOrchardStore } from '../stores/orchardStore';
 import { AuthModal } from '../components/auth/AuthModal';
@@ -302,9 +302,30 @@ export default function ContactPage() {
                 </div>
 
                 <div className="flex items-start gap-3">
+                  <Phone className="w-5 h-5 text-orchard-green flex-shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="block text-charcoal">Phone</strong>
+                    <a
+                      href={BRAND.phoneHref}
+                      className="text-xs text-charcoal/70 hover:text-orchard-green hover:underline mt-0.5 inline-block"
+                    >
+                      {BRAND.phone}
+                    </a>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
                   <MessageCircle className="w-5 h-5 text-orchard-green flex-shrink-0 mt-0.5" />
                   <div>
                     <strong className="block text-charcoal">Official WhatsApp Support</strong>
+                    <a
+                      href={BRAND.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-orchard-green font-medium hover:underline mt-0.5 inline-flex items-center gap-1"
+                    >
+                      {BRAND.phone} <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                    </a>
                     <p className="text-xs text-charcoal/70 mt-0.5">
                       Dedicated assistance for tree adopters and seasonal harvest dispatches.
                     </p>
