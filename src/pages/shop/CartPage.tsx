@@ -5,6 +5,7 @@ import { Section, Container, Button, EmptyState } from '../../components/ui';
 import { SEO } from '../../components/ui/SEO';
 import { useCartStore } from '../../stores/cartStore';
 import { formatPrice, isValidPincode } from '../../lib/utils';
+import { getProductThumbnail } from '../../lib/productMedia';
 import { SERVICEABLE_STATES } from '../../lib/constants';
 import { Trash2, ShoppingBag, ArrowRight, Truck, ShieldCheck, CheckCircle2 } from 'lucide-react';
 
@@ -68,9 +69,18 @@ export default function CartPage() {
                 {lines.map((line) => (
                   <div key={line.product.id} className="p-4 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 sm:gap-4">
                     <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-soft bg-soft-sage/40 flex items-center justify-center text-3xl flex-shrink-0">
-                        🥭
-                      </div>
+                      {line.product.image_url || getProductThumbnail(line.product.slug) ? (
+                        <img
+                          src={line.product.image_url || getProductThumbnail(line.product.slug)!}
+                          alt={line.product.name}
+                          className="w-16 h-16 rounded-soft object-cover flex-shrink-0 border border-charcoal/10"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-soft bg-soft-sage/40 flex items-center justify-center text-3xl flex-shrink-0">
+                          🥭
+                        </div>
+                      )}
                       <div>
                         <Link
                           to={`/shop/${line.product.slug}`}

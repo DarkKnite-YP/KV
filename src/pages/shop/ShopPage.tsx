@@ -5,6 +5,7 @@ import { SEO } from '../../components/ui/SEO';
 import { useOrchardStore } from '../../stores/orchardStore';
 import { useCartStore } from '../../stores/cartStore';
 import { formatPrice } from '../../lib/utils';
+import { getProductThumbnail } from '../../lib/productMedia';
 import { ArrowRight, Check } from 'lucide-react';
 
 export default function ShopPage() {
@@ -40,64 +41,78 @@ export default function ShopPage() {
         />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8">
-          {products.map((product) => (
-            <Card key={product.id} hover padding="none" className="flex flex-col h-full bg-white border border-charcoal/10">
-              <div className="h-48 sm:h-64 bg-soft-sage/30 relative flex items-center justify-center p-6 sm:p-8 border-b border-charcoal/5">
-                <span className="text-6xl sm:text-7xl drop-shadow-sm select-none">🥭</span>
-                {product.is_bagged && (
-                  <div className="absolute top-4 right-4">
-                    <Badge variant="green" size="sm">Individually Bagged</Badge>
+          {products.map((product) => {
+            const thumb = getProductThumbnail(product.slug);
+            return (
+              <Card key={product.id} hover padding="none" className="flex flex-col h-full bg-white border border-charcoal/10 overflow-hidden">
+                <Link
+                  to={`/shop/${product.slug}`}
+                  className="h-48 sm:h-64 bg-soft-sage/30 relative flex items-center justify-center border-b border-charcoal/5 overflow-hidden group"
+                >
+                  {thumb ? (
+                    <img
+                      src={thumb}
+                      alt={product.name}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="text-6xl sm:text-7xl drop-shadow-sm select-none">🥭</span>
+                  )}
+                  {product.is_bagged && (
+                    <div className="absolute top-4 right-4 z-10">
+                      <Badge variant="green" size="sm">Individually Bagged</Badge>
+                    </div>
+                  )}
+                  <div className="absolute bottom-4 left-4 z-10">
+                    <Badge variant="sage" size="sm">
+                      {product.weight_kg ? `${product.weight_kg} kg Box` : `${product.mango_count} Mangoes`}
+                    </Badge>
                   </div>
-                )}
-                <div className="absolute bottom-4 left-4">
-                  <Badge variant="sage" size="sm">
-                    {product.weight_kg ? `${product.weight_kg} kg Box` : `${product.mango_count} Mangoes`}
-                  </Badge>
-                </div>
-              </div>
+                </Link>
 
-              <div className="p-5 sm:p-6 md:p-8 flex flex-col flex-1 justify-between space-y-5 sm:space-y-6">
-                <div className="space-y-3">
-                  <div className="flex items-baseline justify-between">
-                    <h3 className="font-display text-2xl text-charcoal">{product.name}</h3>
-                    <span className="font-body font-bold text-xl text-orchard-green">
-                      {formatPrice(product.price)}
-                    </span>
+                <div className="p-5 sm:p-6 md:p-8 flex flex-col flex-1 justify-between space-y-5 sm:space-y-6">
+                  <div className="space-y-3">
+                    <div className="flex items-baseline justify-between">
+                      <h3 className="font-display text-2xl text-charcoal">{product.name}</h3>
+                      <span className="font-body font-bold text-xl text-orchard-green">
+                        {formatPrice(product.price)}
+                      </span>
+                    </div>
+                    <p className="font-body text-xs font-semibold uppercase tracking-wider text-dawn-gold">
+                      Mangoes {product.min_weight_g} g onwards
+                    </p>
+                    <p className="font-body text-sm text-charcoal/70 leading-relaxed">
+                      {product.short_description}
+                    </p>
                   </div>
-                  <p className="font-body text-xs font-semibold uppercase tracking-wider text-dawn-gold">
-                    Mangoes {product.min_weight_g} g onwards
-                  </p>
-                  <p className="font-body text-sm text-charcoal/70 leading-relaxed">
-                    {product.short_description}
-                  </p>
-                </div>
 
-                <div className="pt-4 border-t border-charcoal/10 space-y-3">
-                  <div className="flex items-center gap-3">
-                    <Button
-                      onClick={() => {
-                        addItem({
-                          id: product.id,
-                          name: product.name,
-                          slug: product.slug,
-                          price: product.price,
-                          weight_kg: product.weight_kg,
-                          mango_count: product.mango_count,
-                          min_weight_g: product.min_weight_g,
-                          is_bagged: product.is_bagged,
-                          image_url: null,
-                          stock_quantity: product.stock_quantity,
-                        });
-                        setAddedId(product.id);
-                        setTimeout(() => {
-                          setAddedId((curr) => (curr === product.id ? null : curr));
-                        }, 1500);
-                      }}
-                      variant={addedId === product.id ? 'primary' : 'gold'}
-                      size="sm"
-                      fullWidth
-                      className="shadow-sm transition-colors duration-200"
-                    >
+                  <div className="pt-4 border-t border-charcoal/10 space-y-3">
+                    <div className="flex items-center gap-3">
+                      <Button
+                        onClick={() => {
+                          addItem({
+                            id: product.id,
+                            name: product.name,
+                            slug: product.slug,
+                            price: product.price,
+                            weight_kg: product.weight_kg,
+                            mango_count: product.mango_count,
+                            min_weight_g: product.min_weight_g,
+                            is_bagged: product.is_bagged,
+                            image_url: thumb,
+                            stock_quantity: product.stock_quantity,
+                          });
+                          setAddedId(product.id);
+                          setTimeout(() => {
+                            setAddedId((curr) => (curr === product.id ? null : curr));
+                          }, 1500);
+                        }}
+                        variant={addedId === product.id ? 'primary' : 'gold'}
+                        size="sm"
+                        fullWidth
+                        className="shadow-sm transition-colors duration-200"
+                      >
                       {addedId === product.id ? (
                         <span className="inline-flex items-center gap-1.5">
                           <Check className="w-4 h-4" /> Added to Basket
@@ -119,8 +134,9 @@ export default function ShopPage() {
                   </p>
                 </div>
               </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       </Section>
 

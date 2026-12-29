@@ -5,6 +5,7 @@ import { Hero, Section, SectionHeading, Button, Card, Badge } from '../component
 import { SEO } from '../components/ui/SEO';
 import { useOrchardStore } from '../stores/orchardStore';
 import { formatPrice } from '../lib/utils';
+import { getProductThumbnail } from '../lib/productMedia';
 import { BRAND_PHRASES } from '../lib/constants';
 import { Sprout, Droplets, Scissors, ShieldCheck, ArrowRight, HeartHandshake, MapPin } from 'lucide-react';
 
@@ -123,29 +124,43 @@ export default function HomePage() {
         />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 md:gap-8">
-          {products.slice(0, 3).map((product, idx) => (
-            <motion.div
-              key={product.id}
-              initial={{ opacity: 0, scale: 0.97, y: 14 }}
-              whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.45, delay: idx * 0.12, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col h-full"
-            >
-              <Card hover padding="none" className="flex flex-col h-full bg-white border border-charcoal/10">
-                <div className="h-44 sm:h-56 bg-soft-sage/30 relative flex items-center justify-center p-5 sm:p-6 border-b border-charcoal/5">
-                  <span className="text-5xl sm:text-6xl drop-shadow-sm select-none">🥭</span>
-                  {product.is_bagged && (
-                    <div className="absolute top-3 right-3 sm:top-4 sm:right-4">
-                      <Badge variant="green" size="sm">Individually Bagged</Badge>
+          {products.slice(0, 3).map((product, idx) => {
+            const thumb = getProductThumbnail(product.slug);
+            return (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, scale: 0.97, y: 14 }}
+                whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.45, delay: idx * 0.12, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-col h-full"
+              >
+                <Card hover padding="none" className="flex flex-col h-full bg-white border border-charcoal/10 overflow-hidden">
+                  <Link
+                    to={`/shop/${product.slug}`}
+                    className="h-44 sm:h-56 bg-soft-sage/30 relative flex items-center justify-center border-b border-charcoal/5 overflow-hidden group"
+                  >
+                    {thumb ? (
+                      <img
+                        src={thumb}
+                        alt={product.name}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="text-5xl sm:text-6xl drop-shadow-sm select-none">🥭</span>
+                    )}
+                    {product.is_bagged && (
+                      <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10">
+                        <Badge variant="green" size="sm">Individually Bagged</Badge>
+                      </div>
+                    )}
+                    <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10">
+                      <Badge variant="sage" size="sm">
+                        {product.weight_kg ? `${product.weight_kg} kg Box` : `${product.mango_count} Mangoes`}
+                      </Badge>
                     </div>
-                  )}
-                  <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4">
-                    <Badge variant="sage" size="sm">
-                      {product.weight_kg ? `${product.weight_kg} kg Box` : `${product.mango_count} Mangoes`}
-                    </Badge>
-                  </div>
-                </div>
+                  </Link>
 
                 <div className="p-5 sm:p-6 md:p-8 flex flex-col flex-1 justify-between space-y-4 sm:space-y-6">
                   <div>
@@ -175,7 +190,8 @@ export default function HomePage() {
                 </div>
               </Card>
             </motion.div>
-          ))}
+            );
+          })}
         </div>
 
         <div className="text-center mt-8 sm:mt-12">
